@@ -22,6 +22,24 @@ def init_session() -> None:
     st.session_state.setdefault("target_profile", None)  # TargetProfile | None
     st.session_state.setdefault("retriever", None)  # HybridRetriever | None
     st.session_state.setdefault("chunk_count", 0)
+    st.session_state.setdefault("generation_count", 0)
+
+
+MAX_GENERATIONS_PER_SESSION = 10  # guardrail: this is a public demo sharing one API key
+
+
+def get_generation_count() -> int:
+    init_session()
+    return st.session_state["generation_count"]
+
+
+def increment_generation_count() -> None:
+    init_session()
+    st.session_state["generation_count"] += 1
+
+
+def generation_limit_reached() -> bool:
+    return get_generation_count() >= MAX_GENERATIONS_PER_SESSION
 
 
 def get_retriever() -> "HybridRetriever | None":

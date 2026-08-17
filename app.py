@@ -11,7 +11,17 @@ from src.models.program_inputs import (
     TeamInputs,
 )
 from src.sample_data.sample_programs import mock_risk_register, sample_program_inputs
-from src.session import get_program_inputs, get_register, init_session, set_program_inputs, set_register
+from src.session import (
+    generation_limit_reached,
+    get_program_inputs,
+    get_project_context,
+    get_register,
+    get_retriever,
+    increment_generation_count,
+    init_session,
+    set_program_inputs,
+    set_register,
+)
 
 st.set_page_config(page_title="AI Program Risk Radar", page_icon="🎯", layout="wide")
 init_session()
@@ -23,12 +33,11 @@ st.caption(
 )
 
 st.info(
-    "**Document upload (Charter, PM Plan, Lessons Learned, OPA, EEF) and "
-    "real AI generation aren't wired up yet** — this build lets you fill "
-    "in Quick Parameters and edit the risk register by hand so the "
-    "aggregation and radar can be exercised end-to-end. See "
-    "`docs/DESIGN.md` for the full roadmap.",
-    icon="🚧",
+    "Fill in Quick Parameters below (or load the sample program), "
+    "optionally add source documents on the **Extracted Context** page, "
+    "then click **Generate Risk Register (AI)**. AI generation needs "
+    "`OPENROUTER_API_KEY` set — see `.streamlit/secrets.toml.example`.",
+    icon="🎯",
 )
 
 col1, col2 = st.columns([3, 1])
@@ -137,6 +146,39 @@ if submitted:
         )
     )
     st.success("Quick Parameters saved. Head to the Risk Register page to add risks.")
+
+st.divider()
+st.subheader("Generate Risk Register (AI)")
+
+retriever = get_retriever()
+project_context = get_project_context()
+doc_note = (
+    f"grounded in {len(project_context.source_artifacts)} source document(s)"
+    if project_context.source_artifacts
+    else "no source documents processed yet — see the Extracted Context page — will rely on Quick Parameters only"
+)
+st.caption(f"Will generate from the saved Quick Parameters, {doc_note}.")
+
+if generation_limit_reached():
+    st.warning(
+        "This session has reached its generation limit for the shared demo API key. "
+        "Add your own `OPENROUTER_API_KEY` to generate more.",
+        icon="🛑",
+    )
+elif st.button("Generate Risk Register (AI)", type="primary"):
+    from src.ai.generator import generate_register
+
+    try:
+        with st.spinner("Generating risk register..."):
+            items = generate_register(get_program_inputs(), project_context, retriever)
+        set_register(items)
+        increment_generation_count()
+        st.success(f"Generated {len(items)} risks. See the Risk Register and Risk Radar pages.")
+    except RuntimeError as e:
+        st.error(
+            f"Couldn't generate: {e}\n\n"
+            "In the meantime, you can still add risks by hand on the Risk Register page."
+        )
 
 st.divider()
 register_count = len(get_register())
