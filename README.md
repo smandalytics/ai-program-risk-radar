@@ -5,10 +5,14 @@ project charter, PM plan, lessons-learned register (or just a few quick
 parameters), and it generates a PMP-style risk register — then visualizes it
 as a multi-axis risk radar.
 
-**Status: early scaffold.** Quick Parameters input, editable register, and
-a mock-data radar are working. Document upload, hybrid RAG retrieval, and
-real AI generation are in progress — see `docs/DESIGN.md` and the phase
-notes below.
+**Status: feature-complete MVP, pending live deploy.** Quick Parameters
+input, document upload with hybrid RAG retrieval, AI-generated risk
+register with confidence scoring, editable register table, Current/
+Target/Historical radar overlays, and CSV/PNG export are all built and
+tested. What's left is supplying an `OPENROUTER_API_KEY` for live testing
+of the AI generation calls, and connecting this repo to Streamlit
+Community Cloud for a public link — see `docs/DESIGN.md` for full design
+notes.
 
 ## Why this exists
 
@@ -28,6 +32,19 @@ project tries to do both properly:
 ## Architecture
 
 See the pipeline diagram and design rationale in [`docs/DESIGN.md`](docs/DESIGN.md).
+
+## Pages
+
+- **Home** — Quick Parameters form (or load a sample program), and the
+  "Generate Risk Register (AI)" action.
+- **Extracted Context** — upload/paste PMP-standard program documents
+  (Charter, PM Plan baselines, Lessons Learned, OPAs, EEFs); review and
+  edit the AI-extracted project context before generation.
+- **Risk Register** — editable register table; add/edit rows by hand or
+  review AI-generated ones; export to CSV.
+- **Risk Radar** — the multi-axis radar with Current/Target/Historical
+  overlays, target-profile controls, and per-axis detail.
+- **About** — methodology write-up for a non-technical reviewer.
 
 ## Running locally
 

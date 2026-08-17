@@ -1,8 +1,21 @@
+import csv
+import io
+
 import streamlit as st
 
 from src.models.enums import Confidence, Proximity, ResponseStrategy, RiskCategory, RiskStatus
 from src.session import get_register, init_session, set_register
 from src.ui_helpers import from_editor_rows, to_editor_rows
+
+
+def _to_csv(rows: list[dict]) -> str:
+    if not rows:
+        return ""
+    buffer = io.StringIO()
+    writer = csv.DictWriter(buffer, fieldnames=list(rows[0].keys()))
+    writer.writeheader()
+    writer.writerows(rows)
+    return buffer.getvalue()
 
 st.set_page_config(page_title="Risk Register", page_icon="📋", layout="wide")
 init_session()
@@ -34,12 +47,22 @@ edited = st.data_editor(
     key="register_editor",
 )
 
-if st.button("Save changes", type="primary"):
-    try:
-        set_register(from_editor_rows(edited))
-        st.success(f"Saved {len(edited)} row(s). Check the Risk Radar page to see the updated radar.")
-    except (ValueError, KeyError) as e:
-        st.error(f"Couldn't save — check Category/Proximity/Response Strategy/Status values: {e}")
+col_save, col_export = st.columns([1, 1])
+with col_save:
+    if st.button("Save changes", type="primary"):
+        try:
+            set_register(from_editor_rows(edited))
+            st.success(f"Saved {len(edited)} row(s). Check the Risk Radar page to see the updated radar.")
+        except (ValueError, KeyError) as e:
+            st.error(f"Couldn't save — check Category/Proximity/Response Strategy/Status values: {e}")
+with col_export:
+    st.download_button(
+        "Download register as CSV",
+        data=_to_csv(rows),
+        file_name="risk_register.csv",
+        mime="text/csv",
+        disabled=not rows,
+    )
 
 st.caption(
     "Edits here don't auto-save — click **Save changes** to update the "
