@@ -11,6 +11,7 @@ from src.models.program_inputs import ProgramInputs
 from src.models.project_context import ProjectContext
 from src.models.radar_snapshot import TargetProfile
 from src.models.risk_register import RiskRegisterItem, RiskRegisterVersion
+from src.rag.retriever import HybridRetriever
 
 
 def init_session() -> None:
@@ -19,6 +20,27 @@ def init_session() -> None:
     st.session_state.setdefault("register", [])  # list[RiskRegisterItem]
     st.session_state.setdefault("historical_versions", [])  # list[RiskRegisterVersion]
     st.session_state.setdefault("target_profile", None)  # TargetProfile | None
+    st.session_state.setdefault("retriever", None)  # HybridRetriever | None
+    st.session_state.setdefault("chunk_count", 0)
+
+
+def get_retriever() -> "HybridRetriever | None":
+    init_session()
+    return st.session_state["retriever"]
+
+
+def set_retriever(retriever: "HybridRetriever", chunk_count: int) -> None:
+    st.session_state["retriever"] = retriever
+    st.session_state["chunk_count"] = chunk_count
+
+
+def get_project_context() -> ProjectContext:
+    init_session()
+    return st.session_state["project_context"]
+
+
+def set_project_context(context: ProjectContext) -> None:
+    st.session_state["project_context"] = context
 
 
 def get_register() -> list[RiskRegisterItem]:
