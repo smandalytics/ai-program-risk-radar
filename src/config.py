@@ -17,7 +17,12 @@ class LLMConfig:
     model: str = os.environ.get("OPENROUTER_MODEL", "openai/gpt-4.1-mini")
     temperature: float = _float_env("LLM_TEMPERATURE", 0.4)
     report_temperature: float = _float_env("REPORT_LLM_TEMPERATURE", 0.1)
-    max_tokens: int = _int_env("LLM_MAX_TOKENS", 8192)
+    # Conservative default: this is a cost-conscious portfolio demo, and a
+    # low/trial OpenRouter balance can't always cover 8192. 4096 leaves
+    # headroom under typical low-balance ceilings while still fitting a
+    # full 12-25 item risk register; raise via LLM_MAX_TOKENS once billing
+    # is set up for real use.
+    max_tokens: int = _int_env("LLM_MAX_TOKENS", 4096)
     max_retries: int = _int_env("LLM_MAX_RETRIES", 5)
 
 

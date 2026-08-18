@@ -54,7 +54,15 @@ def call_structured(
         try:
             content = _call_with_schema(client, system_prompt, user_prompt, response_model, schema, temperature)
         except Exception:
-            content = _call_with_prompt_enforced_json(client, system_prompt, user_prompt, schema, temperature)
+            try:
+                content = _call_with_prompt_enforced_json(client, system_prompt, user_prompt, schema, temperature)
+            except Exception as api_error:
+                # A real API-level failure (auth, payment/credits, rate limit,
+                # network) on the fallback path too - not a schema/validation
+                # issue retrying would fix, so fail fast with a clear message
+                # instead of burning through max_retries or letting a raw
+                # traceback surface in the UI.
+                raise RuntimeError(f"OpenRouter request failed: {api_error}") from api_error
 
         try:
             return response_model.model_validate_json(content)
