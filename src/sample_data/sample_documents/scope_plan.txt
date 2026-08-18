@@ -1,0 +1,1 @@
+Scope baseline: New checkout UI, payments provider integration layer, saved-payment-method migration tooling, and updated fraud-check hooks. Out of scope: loyalty program integration, subscription billing changes.

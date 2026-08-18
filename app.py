@@ -24,7 +24,7 @@ from src.models.project_context import ProjectContext
 from src.models.radar_snapshot import TargetProfile
 from src.models.risk_register import RiskDescription, RiskRegisterItem
 from src.rag.retriever import HybridRetriever
-from src.sample_data.sample_programs import mock_risk_register, sample_documents
+from src.sample_data.sample_programs import mock_risk_register
 from src.session import (
     clear_axis_override,
     documents_are_processed,
@@ -110,20 +110,15 @@ def _process_documents(uploaded_files: dict, pasted_text: dict) -> None:
     mark_documents_processed()
 
 
-# --- "Try a sample program" — pre-fills Section 1 and auto-runs processing
-if st.button("Try a sample program"):
-    docs = sample_documents()
-    for artifact_type, text in docs.items():
-        st.session_state[f"paste_{artifact_type.value}"] = text
-    _process_documents(uploaded_files={}, pasted_text=docs)
-
-st.divider()
-
 # ============================================================
 # Section 1 — Program Documents
 # ============================================================
 st.header("1. Program Documents")
-st.caption("Upload or paste PMP-standard artifacts to ground the generated risk register in real program documentation.")
+st.caption(
+    "Upload or paste PMP-standard artifacts to ground the generated risk register "
+    "in real program documentation. Sample documents are available in "
+    "`src/sample_data/sample_documents/` if you want to try the app without your own."
+)
 
 uploaded_files: dict[ArtifactType, list] = {}
 pasted_text: dict[ArtifactType, str] = {}

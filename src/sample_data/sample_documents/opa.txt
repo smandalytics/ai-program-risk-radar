@@ -1,0 +1,1 @@
+Organizational risk policy: any risk with a computed severity above 3.5 requires a documented mitigation plan and named owner before sprint planning. Standard response-strategy guidance favors mitigate over accept for anything touching customer payment data.
