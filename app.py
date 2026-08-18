@@ -48,7 +48,6 @@ from src.session import (
     set_retriever,
     set_selected_axes,
     set_target_profile,
-    snapshot_as_historical,
     update_register,
 )
 from src.ui_helpers import from_editor_rows, parse_register_csv, register_to_csv, to_editor_rows
@@ -361,12 +360,8 @@ if get_register_status() == "approved":
             with col_hist:
                 st.markdown("**Historical**")
                 hist_label = st.text_input("Label", key="hist_label", placeholder="e.g. Sprint 14 baseline")
-                if st.button("Snapshot current register as Historical"):
-                    label = hist_label.strip() or "Untitled snapshot"
-                    snapshot_as_historical(label)
-                    st.success(f"Snapshotted current register as '{label}'.")
                 hist_csv = st.file_uploader(
-                    "...or upload a historical register (CSV)", type=["csv"], key="hist_csv_upload"
+                    "Upload a historical register (CSV)", type=["csv"], key="hist_csv_upload"
                 )
                 if hist_csv is not None and st.button("Import as Historical"):
                     try:

@@ -165,21 +165,11 @@ def mark_radar_generated() -> None:
     st.session_state["radar_generated"] = True
 
 
-def snapshot_as_historical(label: str) -> None:
-    init_session()
-    version = RiskRegisterVersion(
-        id=f"HIST-{len(st.session_state['historical_versions']) + 1}",
-        label=label,
-        items=list(st.session_state["register"]),
-    )
-    st.session_state["historical_versions"].append(version)
-
-
 def import_historical_version(label: str, items: list[RiskRegisterItem]) -> None:
-    """Same construction as snapshot_as_historical(), but sourced from an
-    uploaded CSV rather than the live register - the only way to get a
-    genuine prior-period baseline in a session-only tool with no
-    persistence across visits."""
+    """Builds a labeled RiskRegisterVersion from an uploaded CSV - the
+    only way to get a genuine prior-period baseline in a session-only
+    tool with no persistence across visits (an in-session snapshot of
+    the live register wouldn't be a real historical comparison)."""
     init_session()
     version = RiskRegisterVersion(
         id=f"HIST-{len(st.session_state['historical_versions']) + 1}",
