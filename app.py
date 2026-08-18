@@ -115,7 +115,7 @@ st.header("1. Program Documents")
 st.caption(
     "Point the app at a local folder containing your program documents "
     "(PDF, DOCX, or TXT) — it scans the folder and uses AI to classify each "
-    "file into the right PMP artifact type automatically. Try "
+    "file into the right project management artifact type automatically. Try "
     "`src/sample_data/sample_documents/` (its full path on your machine) if "
     "you want to test this without your own documents."
 )
