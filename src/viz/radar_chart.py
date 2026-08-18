@@ -17,6 +17,15 @@ def _score_or_zero(scores: dict[RiskCategory, AxisScore], axis: RiskCategory) ->
     return axis_score.aggregate_score
 
 
+def _wrap_axis_label(label: str) -> str:
+    """Wraps long axis names ("Dependencies & Integration") onto two
+    lines at the natural "&" break. Margins alone don't reliably prevent
+    angular-axis labels from clipping against the figure edge at narrower
+    container widths - halving the label's line length is what actually
+    fixes it across viewport sizes, not just wider ones."""
+    return label.replace(" & ", " &<br>", 1)
+
+
 def build_radar_figure(
     axes: list[RiskCategory],
     series: dict[str, dict[RiskCategory, AxisScore]],
@@ -26,7 +35,7 @@ def build_radar_figure(
     Each key must be one of "current" / "target" / "historical:<label>".
     """
     fig = go.Figure()
-    axis_labels = [RADAR_AXIS_LABELS[a] for a in axes]
+    axis_labels = [_wrap_axis_label(RADAR_AXIS_LABELS[a]) for a in axes]
 
     for series_key, scores in series.items():
         base_key = series_key.split(":")[0]
@@ -46,8 +55,19 @@ def build_radar_figure(
         )
 
     fig.update_layout(
-        polar=dict(radialaxis=dict(visible=True, range=[0, 5])),
+        polar=dict(
+            radialaxis=dict(visible=True, range=[0, 5]),
+            angularaxis=dict(tickfont=dict(size=11)),
+            # Shrink the circle itself so long labels ("Dependencies &
+            # Integration", "Stakeholder & Business Alignment") have room
+            # to render within the figure bounds instead of clipping
+            # against the edges - the margin alone isn't enough for
+            # angular labels, which radiate outward from the circle.
+            domain=dict(x=[0.14, 0.86], y=[0.1, 0.9]),
+        ),
         showlegend=True,
-        margin=dict(l=40, r=40, t=40, b=40),
+        legend=dict(orientation="h", yanchor="bottom", y=-0.15, x=0.5, xanchor="center"),
+        margin=dict(l=60, r=60, t=40, b=40),
+        height=550,
     )
     return fig
