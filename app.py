@@ -10,10 +10,10 @@ from src.aggregation.compute_radar_scores import (
     compute_radar_scores,
     target_profile_to_axis_scores,
 )
-from src.ingestion.document_processor import input_richness, process_artifact_inputs
+from src.ingestion.document_processor import ARTIFACT_LABELS, input_richness, process_folder_and_pasted_text
+from src.ingestion.folder_scanner import FolderScanError
 from src.models.enums import (
     RADAR_AXIS_LABELS,
-    ArtifactType,
     Confidence,
     Proximity,
     ResponseStrategy,
@@ -69,25 +69,26 @@ st.info(
     icon="🎯",
 )
 
-ARTIFACT_SECTIONS = [
-    (ArtifactType.CHARTER, "Project/Program Charter",
-     "Objectives, high-level scope, assumptions, constraints, key stakeholders, success criteria."),
-    (ArtifactType.SCOPE_PLAN, "Scope Management Plan / Scope Baseline", "WBS, requirements document."),
-    (ArtifactType.SCHEDULE_PLAN, "Schedule Management Plan / Schedule Baseline", "Roadmap, milestones, sprint cadence."),
-    (ArtifactType.COST_PLAN, "Cost Management Plan / Cost Baseline", "Budget."),
-    (ArtifactType.LESSONS_LEARNED, "Historical Lessons Learned Register",
-     "Past risks/issues from prior similar programs — mined for recurring patterns."),
-    (ArtifactType.OPA, "Organizational Process Assets", "Risk categories/templates, thresholds, response policies."),
-    (ArtifactType.EEF, "Enterprise Environmental Factors", "Market conditions, regulatory climate, org culture, tooling."),
-]
+def _process_documents(folder_path: str, pasted_text: str) -> None:
+    try:
+        chunks, classifications = process_folder_and_pasted_text(folder_path, pasted_text)
+    except FolderScanError as e:
+        st.error(f"Couldn't scan folder: {e}")
+        return
+    except RuntimeError as e:
+        st.error(f"AI classification failed: {e}")
+        return
 
-
-def _process_documents(uploaded_files: dict, pasted_text: dict) -> None:
-    chunks = process_artifact_inputs(uploaded_files, pasted_text)
     if not chunks:
         st.warning("No document content supplied — nothing to index.")
         mark_documents_processed()
         return
+
+    if classifications:
+        summary = ", ".join(
+            f"{c.display_name} → {ARTIFACT_LABELS[c.artifact_type]}" for c in classifications
+        )
+        st.success(f"Classified {len(classifications)} item(s): {summary}")
 
     retriever = HybridRetriever()
     with st.spinner(f"Indexing {len(chunks)} chunk(s) (dense + sparse)..."):
@@ -114,27 +115,29 @@ def _process_documents(uploaded_files: dict, pasted_text: dict) -> None:
 # ============================================================
 st.header("1. Program Documents")
 st.caption(
-    "Upload or paste PMP-standard artifacts to ground the generated risk register "
-    "in real program documentation. Sample documents are available in "
-    "`src/sample_data/sample_documents/` if you want to try the app without your own."
+    "Point the app at a local folder containing your program documents "
+    "(PDF, DOCX, or TXT) — it scans the folder and uses AI to classify each "
+    "file into the right PMP artifact type automatically. Try "
+    "`src/sample_data/sample_documents/` (its full path on your machine) if "
+    "you want to test this without your own documents."
+)
+st.caption(
+    "⚠️ This reads files directly from disk on the machine running this app, "
+    "so it only works while running Streamlit locally — it will not work if "
+    "this app is deployed to a remote server (e.g. Streamlit Community Cloud), "
+    "which cannot see your local filesystem."
 )
 
-uploaded_files: dict[ArtifactType, list] = {}
-pasted_text: dict[ArtifactType, str] = {}
-
-for artifact_type, title, hint in ARTIFACT_SECTIONS:
-    with st.expander(title):
-        st.caption(hint)
-        uploaded_files[artifact_type] = st.file_uploader(
-            "Upload (PDF, DOCX, or TXT)", type=["pdf", "docx", "txt"],
-            accept_multiple_files=True, key=f"upload_{artifact_type.value}",
-        )
-        pasted_text[artifact_type] = st.text_area(
-            "...or paste text directly", height=100, key=f"paste_{artifact_type.value}",
-        )
+folder_path = st.text_input(
+    "Local folder path", placeholder="/Users/you/Documents/my-program-docs", key="folder_path_input",
+)
+pasted_text_input = st.text_area(
+    "...or paste additional text (optional — classified the same way as folder files)",
+    height=100, key="pasted_supplementary_text",
+)
 
 if st.button("Process Documents", type="primary"):
-    _process_documents(uploaded_files, pasted_text)
+    _process_documents(folder_path, pasted_text_input)
 
 if documents_are_processed():
     retriever = get_retriever()

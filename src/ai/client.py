@@ -37,6 +37,7 @@ def call_structured(
     user_prompt: str,
     response_model: type[T],
     temperature: float,
+    max_tokens: int | None = None,
 ) -> T:
     """Calls the LLM asking for JSON matching response_model's schema.
 
@@ -45,17 +46,27 @@ def call_structured(
     across OpenRouter's routed backends) falls back to a strict prompt-
     enforced JSON instruction + Pydantic validation. Either path retries
     up to LLMConfig.max_retries on schema-validation failure.
+
+    max_tokens defaults to LLMConfig.max_tokens when omitted - pass a
+    smaller value for calls with an inherently small response shape (e.g.
+    a single-enum classification) to bound worst-case cost/latency on the
+    prompt-enforced-JSON fallback path, which has no schema-based stop.
     """
     client = get_client()
     schema = response_model.model_json_schema()
+    effective_max_tokens = max_tokens if max_tokens is not None else LLMConfig.max_tokens
     last_error: Exception | None = None
 
     for attempt in range(LLMConfig.max_retries):
         try:
-            content = _call_with_schema(client, system_prompt, user_prompt, response_model, schema, temperature)
+            content = _call_with_schema(
+                client, system_prompt, user_prompt, response_model, schema, temperature, effective_max_tokens
+            )
         except Exception:
             try:
-                content = _call_with_prompt_enforced_json(client, system_prompt, user_prompt, schema, temperature)
+                content = _call_with_prompt_enforced_json(
+                    client, system_prompt, user_prompt, schema, temperature, effective_max_tokens
+                )
             except Exception as api_error:
                 # A real API-level failure (auth, payment/credits, rate limit,
                 # network) on the fallback path too - not a schema/validation
@@ -73,11 +84,11 @@ def call_structured(
     raise RuntimeError(f"LLM response failed schema validation after {LLMConfig.max_retries} attempts: {last_error}")
 
 
-def _call_with_schema(client, system_prompt, user_prompt, response_model, schema, temperature) -> str:
+def _call_with_schema(client, system_prompt, user_prompt, response_model, schema, temperature, max_tokens) -> str:
     response = client.chat.completions.create(
         model=LLMConfig.model,
         temperature=temperature,
-        max_tokens=LLMConfig.max_tokens,
+        max_tokens=max_tokens,
         messages=[
             {"role": "system", "content": system_prompt},
             {"role": "user", "content": user_prompt},
@@ -90,7 +101,7 @@ def _call_with_schema(client, system_prompt, user_prompt, response_model, schema
     return response.choices[0].message.content
 
 
-def _call_with_prompt_enforced_json(client, system_prompt, user_prompt, schema, temperature) -> str:
+def _call_with_prompt_enforced_json(client, system_prompt, user_prompt, schema, temperature, max_tokens) -> str:
     strict_system = (
         f"{system_prompt}\n\nRespond with ONLY valid JSON matching this schema, "
         f"no prose, no markdown fences:\n{json.dumps(schema)}"
@@ -98,7 +109,7 @@ def _call_with_prompt_enforced_json(client, system_prompt, user_prompt, schema, 
     response = client.chat.completions.create(
         model=LLMConfig.model,
         temperature=temperature,
-        max_tokens=LLMConfig.max_tokens,
+        max_tokens=max_tokens,
         messages=[
             {"role": "system", "content": strict_system},
             {"role": "user", "content": user_prompt},
