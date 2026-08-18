@@ -20,7 +20,6 @@ from src.models.enums import (
     RiskCategory,
     RiskStatus,
 )
-from src.models.project_context import ProjectContext
 from src.models.radar_snapshot import TargetProfile
 from src.models.risk_register import RiskDescription, RiskRegisterItem
 from src.rag.retriever import HybridRetriever
@@ -100,7 +99,7 @@ def _process_documents(uploaded_files: dict, pasted_text: dict) -> None:
         with st.spinner("Extracting project context from retrieved document evidence..."):
             context = extract_context(retriever)
         set_project_context(context)
-        st.success("Context extracted — review and edit below before generating the risk register.")
+        st.success("Context extracted. Ready to generate the risk register.")
     except RuntimeError as e:
         st.error(
             f"Couldn't run context extraction: {e}\n\n"
@@ -137,53 +136,8 @@ for artifact_type, title, hint in ARTIFACT_SECTIONS:
 if st.button("Process Documents", type="primary"):
     _process_documents(uploaded_files, pasted_text)
 
-# ============================================================
-# Section 2 — Extracted Context
-# ============================================================
 if documents_are_processed():
-    st.divider()
-    st.header("2. Extracted Context")
-
     retriever = get_retriever()
-    context = get_project_context()
-
-    if retriever is not None and not retriever.is_empty:
-        st.caption(f"Indexed from: {', '.join(context.source_artifacts) or 'documents processed above'}")
-    else:
-        st.caption("No documents were indexed — generation below will rely on whatever the register alone provides.")
-
-    with st.form("context_review_form"):
-        objectives = st.text_area("Objectives (one per line)", value="\n".join(context.objectives), height=80)
-        high_level_scope = st.text_area("High-level scope", value=context.high_level_scope, height=80)
-        assumptions = st.text_area("Assumptions (one per line)", value="\n".join(context.assumptions), height=80)
-        constraints = st.text_area("Constraints (one per line)", value="\n".join(context.constraints), height=80)
-        key_stakeholders = st.text_area("Key stakeholders (one per line)", value="\n".join(context.key_stakeholders), height=80)
-        success_criteria = st.text_area("Success criteria (one per line)", value="\n".join(context.success_criteria), height=80)
-        scope_baseline = st.text_area("Scope baseline summary", value=context.scope_baseline_summary or "", height=80)
-        schedule_baseline = st.text_area("Schedule baseline summary", value=context.schedule_baseline_summary or "", height=80)
-        cost_baseline = st.text_area("Cost baseline summary", value=context.cost_baseline_summary or "", height=80)
-        historical_risks = st.text_area("Historical risks (one per line)", value="\n".join(context.historical_risks), height=100)
-        org_constraints = st.text_area("Organizational constraints (one per line)", value="\n".join(context.org_constraints), height=80)
-        environmental_factors = st.text_area("Environmental factors (one per line)", value="\n".join(context.environmental_factors), height=80)
-
-        if st.form_submit_button("Save edits"):
-            context = ProjectContext(
-                objectives=[l for l in objectives.splitlines() if l.strip()],
-                high_level_scope=high_level_scope,
-                assumptions=[l for l in assumptions.splitlines() if l.strip()],
-                constraints=[l for l in constraints.splitlines() if l.strip()],
-                key_stakeholders=[l for l in key_stakeholders.splitlines() if l.strip()],
-                success_criteria=[l for l in success_criteria.splitlines() if l.strip()],
-                scope_baseline_summary=scope_baseline or None,
-                schedule_baseline_summary=schedule_baseline or None,
-                cost_baseline_summary=cost_baseline or None,
-                historical_risks=[l for l in historical_risks.splitlines() if l.strip()],
-                org_constraints=[l for l in org_constraints.splitlines() if l.strip()],
-                environmental_factors=[l for l in environmental_factors.splitlines() if l.strip()],
-                source_artifacts=context.source_artifacts,
-            )
-            set_project_context(context)
-            st.success("Saved.")
 
     if generation_limit_reached():
         st.warning(
@@ -204,11 +158,11 @@ if documents_are_processed():
             st.error(f"Couldn't generate: {e}")
 
 # ============================================================
-# Section 3 — Risk Register + Approve/Reject gate
+# Section 2 — Risk Register + Approve/Reject gate
 # ============================================================
 if get_register_status() != "none" or get_register():
     st.divider()
-    st.header("3. Risk Register")
+    st.header("2. Risk Register")
 
     status = get_register_status()
     source = get_register_source()
@@ -293,7 +247,7 @@ if get_register_status() != "none" or get_register():
 # ============================================================
 if get_register_status() == "approved":
     st.divider()
-    st.header("4. Risk Radar")
+    st.header("3. Risk Radar")
 
     items = get_register()
     computed_all = compute_radar_scores(items)
