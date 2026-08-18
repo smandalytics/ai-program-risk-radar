@@ -9,7 +9,7 @@ from typing import Literal
 
 import streamlit as st
 
-from src.models.enums import RiskCategory
+from src.models.enums import RiskAxis
 from src.models.project_context import ProjectContext
 from src.models.risk_register import RiskRegisterItem, RiskRegisterVersion
 from src.rag.retriever import HybridRetriever
@@ -26,8 +26,7 @@ def init_session() -> None:
     st.session_state.setdefault("register", [])  # list[RiskRegisterItem]
     st.session_state.setdefault("register_status", "none")  # RegisterStatus
     st.session_state.setdefault("register_source", None)  # RegisterSource | None
-    st.session_state.setdefault("axis_overrides", {})  # dict[RiskCategory, float]
-    st.session_state.setdefault("selected_axes", set())  # set[RiskCategory]
+    st.session_state.setdefault("selected_axes", set())  # set[RiskAxis]
     st.session_state.setdefault("radar_generated", False)
     st.session_state.setdefault("historical_versions", [])  # list[RiskRegisterVersion]
     st.session_state.setdefault("generation_count", 0)
@@ -102,14 +101,13 @@ def set_register_status(status: RegisterStatus) -> None:
 def replace_register(items: list[RiskRegisterItem], source: RegisterSource) -> None:
     """Full swap - a new AI generation, a CSV import, or the example
     register replacing whatever was there. Resets everything downstream
-    of the register (approval status, axis overrides/selection, and the
+    of the register (approval status, axis selection, and the
     generated-radar flag) since none of that state is meaningful for data
     it wasn't computed from."""
     init_session()
     st.session_state["register"] = items
     st.session_state["register_source"] = source
     st.session_state["register_status"] = "ai_pending_review" if source == "ai" else "none"
-    st.session_state["axis_overrides"] = {}
     st.session_state["selected_axes"] = set()
     st.session_state["radar_generated"] = False
 
@@ -117,38 +115,18 @@ def replace_register(items: list[RiskRegisterItem], source: RegisterSource) -> N
 def update_register(items: list[RiskRegisterItem]) -> None:
     """In-place edit of the same register (e.g. "Save changes" on the
     table, or the quick-add-risk form satisfying the axis-sufficiency
-    gate) - preserves approval status, overrides, selection, and the
-    generated-radar flag."""
+    gate) - preserves approval status, selection, and the generated-radar
+    flag."""
     init_session()
     st.session_state["register"] = items
 
 
-def get_axis_overrides() -> dict[RiskCategory, float]:
-    init_session()
-    return st.session_state["axis_overrides"]
-
-
-def set_axis_override(axis: RiskCategory, value: float) -> None:
-    init_session()
-    st.session_state["axis_overrides"][axis] = value
-
-
-def clear_axis_override(axis: RiskCategory) -> None:
-    init_session()
-    st.session_state["axis_overrides"].pop(axis, None)
-
-
-def clear_all_axis_overrides() -> None:
-    init_session()
-    st.session_state["axis_overrides"] = {}
-
-
-def get_selected_axes() -> set[RiskCategory]:
+def get_selected_axes() -> set[RiskAxis]:
     init_session()
     return st.session_state["selected_axes"]
 
 
-def set_selected_axes(axes: set[RiskCategory]) -> None:
+def set_selected_axes(axes: set[RiskAxis]) -> None:
     init_session()
     st.session_state["selected_axes"] = axes
 

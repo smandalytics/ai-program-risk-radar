@@ -5,7 +5,6 @@ import streamlit as st
 from src.ai.context_extractor import extract_context
 from src.aggregation.compute_radar_scores import (
     active_axes,
-    apply_axis_overrides,
     axis_has_sufficient_context,
     compute_radar_scores,
 )
@@ -16,17 +15,15 @@ from src.models.enums import (
     Confidence,
     Proximity,
     ResponseStrategy,
-    RiskCategory,
+    RiskAxis,
     RiskStatus,
 )
 from src.models.risk_register import RiskDescription, RiskRegisterItem
 from src.rag.retriever import HybridRetriever
 from src.sample_data.sample_programs import mock_risk_register
 from src.session import (
-    clear_axis_override,
     documents_are_processed,
     generation_limit_reached,
-    get_axis_overrides,
     get_project_context,
     get_register,
     get_register_source,
@@ -40,7 +37,6 @@ from src.session import (
     mark_documents_processed,
     mark_radar_generated,
     replace_register,
-    set_axis_override,
     set_project_context,
     set_register_status,
     set_retriever,
@@ -178,7 +174,9 @@ if get_register_status() != "none" or get_register():
         use_container_width=True,
         column_config={
             "ID": st.column_config.TextColumn(disabled=True, help="Auto-assigned for new rows"),
-            "Category": st.column_config.SelectboxColumn(options=[c.value for c in RiskCategory], required=True),
+            "Risk Axis": st.column_config.SelectboxColumn(
+                options=[RADAR_AXIS_LABELS[a] for a in RiskAxis], required=True
+            ),
             "Probability %": st.column_config.NumberColumn(min_value=0, max_value=100, step=1),
             "Impact (1-5)": st.column_config.NumberColumn(min_value=1, max_value=5, step=1),
             "Risk Score": st.column_config.NumberColumn(disabled=True, help="Computed: (Probability/100) x Impact"),
@@ -196,7 +194,7 @@ if get_register_status() != "none" or get_register():
                 update_register(from_editor_rows(edited))
                 st.success(f"Saved {len(edited)} row(s).")
             except (ValueError, KeyError) as e:
-                st.error(f"Couldn't save — check Category/Proximity/Response Strategy values: {e}")
+                st.error(f"Couldn't save — check Risk Axis/Proximity/Response Strategy values: {e}")
     with col_export:
         st.download_button(
             "Download as CSV", data=register_to_csv(rows), file_name="risk_register.csv",
@@ -294,7 +292,7 @@ if get_register_status() == "approved":
                             new_item = RiskRegisterItem(
                                 id=f"RISK-{uuid.uuid4().hex[:6].upper()}",
                                 description=RiskDescription(cause=qa_cause, event=qa_event, effect=qa_effect),
-                                category=axis,
+                                axis=axis,
                                 probability_pct=qa_prob,
                                 impact=qa_impact,
                                 proximity=Proximity(qa_prox),
@@ -315,84 +313,71 @@ if get_register_status() == "approved":
     if is_radar_generated() and selected and not insufficient:
         axes = sorted(selected, key=lambda a: RADAR_AXIS_LABELS[a])
         computed = compute_radar_scores(items)
-        overridden = apply_axis_overrides(computed, get_axis_overrides())
 
-        col_chart, col_values = st.columns([3, 1])
+        st.subheader("Overlays")
+        st.markdown("**Historical**")
+        hist_label = st.text_input("Label", key="hist_label", placeholder="e.g. Sprint 14 baseline")
+        hist_csv = st.file_uploader(
+            "Upload a historical register (CSV)", type=["csv"], key="hist_csv_upload"
+        )
+        if hist_csv is not None and st.button("Import as Historical"):
+            try:
+                hist_rows = parse_register_csv(hist_csv)
+                hist_items = from_editor_rows(hist_rows)
+                label = hist_label.strip() or "Imported historical register"
+                import_historical_version(label, hist_items)
+                st.success(f"Imported historical register as '{label}'.")
+            except (ValueError, KeyError) as e:
+                st.error(f"Couldn't import historical CSV: {e}")
 
-        with col_chart:
-            st.subheader("Overlays")
-            st.markdown("**Historical**")
-            hist_label = st.text_input("Label", key="hist_label", placeholder="e.g. Sprint 14 baseline")
-            hist_csv = st.file_uploader(
-                "Upload a historical register (CSV)", type=["csv"], key="hist_csv_upload"
+        historical_versions = st.session_state.get("historical_versions", [])
+        selected_historical = None
+        if historical_versions:
+            hist_options = {v.label: v for v in historical_versions}
+            chosen_label = st.selectbox("Show historical snapshot", ["(none)"] + list(hist_options.keys()))
+            if chosen_label != "(none)":
+                selected_historical = hist_options[chosen_label]
+
+        series = {"current": computed}
+        labels = {"current": "Current"}
+        if selected_historical:
+            series[f"historical:{selected_historical.label}"] = compute_radar_scores(selected_historical.items)
+            labels[f"historical:{selected_historical.label}"] = f"Historical: {selected_historical.label}"
+
+        st.divider()
+        fig = build_radar_figure(axes, series, labels)
+        st.plotly_chart(fig, use_container_width=True)
+
+        st.caption(
+            "Each spoke: sum of risk scores (Probability x Impact) for the risks tagged to "
+            "that axis — the PMI Risk Breakdown Structure \"concentration\" metric. Axes "
+            "aren't capped at 5; the scale adjusts to what's on the chart. See `docs/DESIGN.md`."
+        )
+
+        st.subheader("Per-axis detail")
+        st.caption(
+            "Expand an axis to see every register row that feeds its plotted value — "
+            "this is how a radar number traces back to the register. To change a value, "
+            "edit the underlying risk(s) in the Risk Register above."
+        )
+        for axis in axes:
+            label = RADAR_AXIS_LABELS[axis]
+            score = computed[axis]
+            contributing = sorted(
+                (i for i in items if i.axis == axis), key=lambda i: i.risk_score, reverse=True
             )
-            if hist_csv is not None and st.button("Import as Historical"):
-                try:
-                    hist_rows = parse_register_csv(hist_csv)
-                    hist_items = from_editor_rows(hist_rows)
-                    label = hist_label.strip() or "Imported historical register"
-                    import_historical_version(label, hist_items)
-                    st.success(f"Imported historical register as '{label}'.")
-                except (ValueError, KeyError) as e:
-                    st.error(f"Couldn't import historical CSV: {e}")
 
-            historical_versions = st.session_state.get("historical_versions", [])
-            selected_historical = None
-            if historical_versions:
-                hist_options = {v.label: v for v in historical_versions}
-                chosen_label = st.selectbox("Show historical snapshot", ["(none)"] + list(hist_options.keys()))
-                if chosen_label != "(none)":
-                    selected_historical = hist_options[chosen_label]
+            if score.aggregate_score is None:
+                st.markdown(f"**{label}** — no data.")
+                continue
 
-            series = {"current": overridden}
-            labels = {"current": "Current"}
-            if selected_historical:
-                series[f"historical:{selected_historical.label}"] = compute_radar_scores(selected_historical.items)
-                labels[f"historical:{selected_historical.label}"] = f"Historical: {selected_historical.label}"
+            header = f"{label} — {score.aggregate_score:.2f}, {len(contributing)} risk(s)"
 
-            st.divider()
-            fig = build_radar_figure(axes, series, labels)
-            st.plotly_chart(fig, use_container_width=True)
-
-            st.caption(
-                "Each spoke: `0.6 x max(item scores) + 0.4 x avg(item scores)` across "
-                "risks in that category, unless overridden. See `docs/DESIGN.md`."
-            )
-
-            st.subheader("Per-axis detail")
-            for axis in axes:
-                score = overridden[axis]
-                label = RADAR_AXIS_LABELS[axis]
-                if score.aggregate_score is None:
-                    st.markdown(f"**{label}** — no data.")
-                    continue
-                hottest = next((i for i in items if i.id == score.hottest_risk_id), None)
-                hottest_desc = hottest.description.as_statement() if hottest else ""
-                st.markdown(
-                    f"**{label}** — score **{score.aggregate_score:.2f}** / 5, "
-                    f"{score.item_count} risk(s)."
-                    + (f" Hottest: `{score.hottest_risk_id}` ({score.hottest_risk_score:.2f}) — {hottest_desc}" if hottest else "")
-                )
-
-        with col_values:
-            st.subheader("Accepted Values")
-            st.caption("Edit to override the computed score. The radar updates live.")
-            for axis in axes:
-                current_val = overridden[axis].aggregate_score or 0.0
-                new_val = st.number_input(
-                    RADAR_AXIS_LABELS[axis], min_value=0.0, max_value=5.0, value=float(current_val), step=0.1,
-                    key=f"accepted_value_{axis.value}",
-                )
-                if new_val != (overridden[axis].aggregate_score or 0.0):
-                    set_axis_override(axis, new_val)
-                    st.rerun()
-                if axis in get_axis_overrides():
-                    if st.button("↺ Reset", key=f"reset_{axis.value}"):
-                        clear_axis_override(axis)
-                        # The number_input widget holds its own state under
-                        # this key once instantiated, independent of the
-                        # `value=` default - clear it too, or the widget
-                        # would keep showing (and immediately re-applying)
-                        # the stale overridden value on the next rerun.
-                        st.session_state.pop(f"accepted_value_{axis.value}", None)
-                        st.rerun()
+            with st.expander(header):
+                for r in contributing:
+                    st.markdown(
+                        f"- `{r.id}` — score **{r.risk_score:.2f}** "
+                        f"({r.probability_pct:.0f}% × impact {r.impact}) — {r.description.as_statement()}"
+                    )
+                score_terms = " + ".join(f"{r.risk_score:.2f}" for r in contributing)
+                st.caption(f"Computed value = {score_terms} = {score.aggregate_score:.2f}")

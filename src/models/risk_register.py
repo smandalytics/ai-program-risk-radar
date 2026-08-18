@@ -2,7 +2,7 @@ from datetime import datetime, timezone
 
 from pydantic import BaseModel, Field, computed_field
 
-from src.models.enums import Confidence, Proximity, ResponseStrategy, RiskCategory, RiskStatus
+from src.models.enums import Confidence, Proximity, ResponseStrategy, RiskAxis, RiskStatus
 
 
 class RiskDescription(BaseModel):
@@ -17,7 +17,7 @@ class RiskDescription(BaseModel):
 class RiskRegisterItem(BaseModel):
     id: str  # "RISK-014"
     description: RiskDescription
-    category: RiskCategory
+    axis: RiskAxis
     probability_pct: float = Field(ge=0, le=100)
     impact: int = Field(ge=1, le=5)  # composite severity (cost/time/scope/quality)
     proximity: Proximity

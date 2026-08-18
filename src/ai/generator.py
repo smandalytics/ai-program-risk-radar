@@ -8,7 +8,7 @@ from src.ai.generation_schema import GeneratedRegister
 from src.ai.prompt_builder import INJECTION_GUARDRAIL, delimit_chunks
 from src.aggregation.compute_radar_scores import active_axes
 from src.config import LLMConfig
-from src.models.enums import ArtifactType, Confidence, RiskCategory
+from src.models.enums import ArtifactType, Confidence, RiskAxis
 from src.models.project_context import ProjectContext
 from src.models.risk_register import RiskDescription, RiskRegisterItem
 from src.rag.retriever import HybridRetriever
@@ -16,16 +16,16 @@ from src.rag.retriever import HybridRetriever
 MIN_RISKS = 12
 MAX_RISKS = 25
 
-_CATEGORY_QUERIES: dict[RiskCategory, str] = {
-    RiskCategory.ENGINEERING_QUALITY: "technical architecture risk, defects, tech debt, code quality issues",
-    RiskCategory.DELIVERY_SCHEDULE: "schedule delays, missed milestones, velocity problems",
-    RiskCategory.SCOPE_REQUIREMENTS: "scope creep, changing requirements, unclear requirements",
-    RiskCategory.TEAM_RESOURCING: "team turnover, capacity shortfall, onboarding, burnout",
-    RiskCategory.DEPENDENCIES_INTEGRATION: "third-party integration failures, cross-team dependency delays",
-    RiskCategory.STAKEHOLDER_BUSINESS: "stakeholder misalignment, sponsor disengagement, priority changes",
-    RiskCategory.BUDGET_COST: "budget overrun, cost overruns, funding issues",
-    RiskCategory.COMPLIANCE_REGULATORY: "regulatory compliance risk, audit findings, legal requirements",
-    # No entry for RiskCategory.OTHER - it's a genuine overflow bucket with
+_AXIS_QUERIES: dict[RiskAxis, str] = {
+    RiskAxis.ENGINEERING_QUALITY: "technical architecture risk, defects, tech debt, code quality issues",
+    RiskAxis.DELIVERY_SCHEDULE: "schedule delays, missed milestones, velocity problems",
+    RiskAxis.SCOPE_REQUIREMENTS: "scope creep, changing requirements, unclear requirements",
+    RiskAxis.TEAM_RESOURCING: "team turnover, capacity shortfall, onboarding, burnout",
+    RiskAxis.DEPENDENCIES_INTEGRATION: "third-party integration failures, cross-team dependency delays",
+    RiskAxis.STAKEHOLDER_BUSINESS: "stakeholder misalignment, sponsor disengagement, priority changes",
+    RiskAxis.BUDGET_COST: "budget overrun, cost overruns, funding issues",
+    RiskAxis.COMPLIANCE_REGULATORY: "regulatory compliance risk, audit findings, legal requirements",
+    # No entry for RiskAxis.OTHER - it's a genuine overflow bucket with
     # no natural topic to search for, so it's deliberately skipped in the
     # retrieval loop below rather than given a made-up generic query.
 }
@@ -39,12 +39,12 @@ specifically to Agile software engineering programs, not generic \
 corporate PMO registers.
 
 Generate between {MIN_RISKS} and {MAX_RISKS} risks. Cover every one of \
-the 8 primary risk categories at least once - never leave a primary \
-category with zero risks. The "other" category is different: it is a \
-genuine overflow bucket, not a forced quota. Use "other" ONLY for a risk \
-that genuinely does not fit any of the 8 primary categories - do not \
-invent an "other" risk just to use the category, and it is completely \
-fine for a register to contain zero "other" risks. Ground risks in the \
+the 8 primary risk axes at least once - never leave a primary axis with \
+zero risks. The "other" axis is different: it is a genuine overflow \
+bucket, not a forced quota. Use "other" ONLY for a risk that genuinely \
+does not fit any of the 8 primary axes - do not invent an "other" risk \
+just to use the axis, and it is completely fine for a register to \
+contain zero "other" risks. Ground risks in the \
 supplied project context and document evidence where possible; where a \
 risk is grounded in a specific document_content chunk, cite that \
 chunk's id in grounded_in_chunk_ids. Do not cite a chunk id unless that \
@@ -84,15 +84,15 @@ def generate_register(
     project_context: ProjectContext,
     retriever: HybridRetriever | None,
 ) -> list[RiskRegisterItem]:
-    categories = active_axes()
+    axes = active_axes()
 
     retrieved_chunks = []
     valid_chunk_ids: set[str] = set()
     if retriever is not None and not retriever.is_empty:
         seen: set[str] = set()
-        for category in categories:
-            query = _CATEGORY_QUERIES.get(category)
-            if query is None:  # RiskCategory.OTHER - no natural topic to retrieve for
+        for axis in axes:
+            query = _AXIS_QUERIES.get(axis)
+            if query is None:  # RiskAxis.OTHER - no natural topic to retrieve for
                 continue
             for result in retriever.retrieve(query, artifact_type=ArtifactType.LESSONS_LEARNED, top_k=3):
                 if result.chunk.id not in seen:
@@ -101,7 +101,7 @@ def generate_register(
                     valid_chunk_ids.add(result.chunk.id)
 
     user_prompt = (
-        f"Risk categories to cover (use these exact values): {[c.value for c in categories]}\n\n"
+        f"Risk axes to cover (use these exact values): {[a.value for a in axes]}\n\n"
         f"--- Project context (from documents, if any) ---\n{_format_project_context(project_context)}\n\n"
         f"--- Retrieved historical evidence ---\n{delimit_chunks(retrieved_chunks)}"
     )
@@ -129,7 +129,7 @@ def generate_register(
             RiskRegisterItem(
                 id=f"RISK-{i:03d}",
                 description=RiskDescription(cause=risk.cause, event=risk.event, effect=risk.effect),
-                category=risk.category,
+                axis=risk.axis,
                 probability_pct=risk.probability_pct,
                 impact=risk.impact,
                 proximity=risk.proximity,

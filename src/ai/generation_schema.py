@@ -4,14 +4,14 @@ derived in code after the call). See src/ai/generator.py."""
 
 from pydantic import BaseModel, Field
 
-from src.models.enums import Proximity, ResponseStrategy, RiskCategory
+from src.models.enums import Proximity, ResponseStrategy, RiskAxis
 
 
 class GeneratedRiskItem(BaseModel):
     cause: str
     event: str
     effect: str
-    category: RiskCategory
+    axis: RiskAxis
     probability_pct: float = Field(ge=0, le=100)
     impact: int = Field(ge=1, le=5)
     proximity: Proximity

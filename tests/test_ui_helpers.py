@@ -1,6 +1,6 @@
 import io
 
-from src.models.enums import Confidence, Proximity, ResponseStrategy, RiskCategory, RiskStatus
+from src.models.enums import RADAR_AXIS_LABELS, Confidence, Proximity, ResponseStrategy, RiskAxis, RiskStatus
 from src.models.risk_register import RiskDescription, RiskRegisterItem
 from src.ui_helpers import from_editor_rows, parse_register_csv, register_to_csv, to_editor_rows
 
@@ -20,7 +20,7 @@ def _sample_items() -> list[RiskRegisterItem]:
         RiskRegisterItem(
             id="RISK-001",
             description=RiskDescription(cause="c1", event="e1", effect="f1"),
-            category=RiskCategory.BUDGET_COST,
+            axis=RiskAxis.BUDGET_COST,
             probability_pct=60,
             impact=4,
             proximity=Proximity.NEAR_TERM,
@@ -33,7 +33,7 @@ def _sample_items() -> list[RiskRegisterItem]:
         RiskRegisterItem(
             id="RISK-002",
             description=RiskDescription(cause="c2", event="e2", effect="f2"),
-            category=RiskCategory.TEAM_RESOURCING,
+            axis=RiskAxis.TEAM_RESOURCING,
             probability_pct=30,
             impact=2,
             proximity=Proximity.LONG_TERM,
@@ -59,7 +59,7 @@ def test_csv_export_import_roundtrip():
     for orig, recon in zip(original, reconstructed):
         assert recon.id == orig.id
         assert recon.description == orig.description
-        assert recon.category == orig.category
+        assert recon.axis == orig.axis
         assert recon.probability_pct == orig.probability_pct
         assert recon.impact == orig.impact
         assert recon.proximity == orig.proximity
@@ -80,7 +80,7 @@ def test_parse_register_csv_rejects_wrong_headers():
         parse_register_csv(uploaded)
         assert False, "expected ValueError"
     except ValueError as e:
-        assert "Category" in str(e)
+        assert "Risk Axis" in str(e)
 
 
 def test_parse_register_csv_handles_bom():
@@ -91,4 +91,21 @@ def test_parse_register_csv_handles_bom():
 
     parsed_rows = parse_register_csv(uploaded)
     assert len(parsed_rows) == 2
-    assert parsed_rows[0]["Category"] == RiskCategory.BUDGET_COST.value
+    assert parsed_rows[0]["Risk Axis"] == RADAR_AXIS_LABELS[RiskAxis.BUDGET_COST]
+
+
+def test_to_editor_rows_uses_human_readable_axis_label():
+    rows = to_editor_rows(_sample_items())
+    assert rows[0]["Risk Axis"] == "Budget & Cost"
+
+
+def test_from_editor_rows_accepts_raw_enum_value_for_backward_compatibility():
+    # Older CSV exports (pre-label) stored the raw enum value ("budget_cost")
+    # in the Risk Axis column - those must still import cleanly.
+    row = {
+        "ID": "RISK-001", "Risk Axis": "budget_cost", "Cause": "c", "Event": "e", "Effect": "f",
+        "Probability %": 50, "Impact (1-5)": 3, "Proximity": "near_term",
+        "Response Strategy": "mitigate", "Status": "open",
+    }
+    items = from_editor_rows([row])
+    assert items[0].axis == RiskAxis.BUDGET_COST

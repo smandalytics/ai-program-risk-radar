@@ -2,16 +2,16 @@ from unittest.mock import patch
 
 from src.ai.generation_schema import GeneratedRegister, GeneratedRiskItem
 from src.ai.generator import generate_register
-from src.models.enums import ArtifactType, Confidence, Proximity, ResponseStrategy, RiskCategory
+from src.models.enums import ArtifactType, Confidence, Proximity, ResponseStrategy, RiskAxis
 from src.models.project_context import ProjectContext
 from src.rag.models import Chunk
 from src.rag.retriever import HybridRetriever
 
 
-def _mock_risk(category: RiskCategory, grounded_in_chunk_ids: list[str] | None = None) -> GeneratedRiskItem:
+def _mock_risk(axis: RiskAxis, grounded_in_chunk_ids: list[str] | None = None) -> GeneratedRiskItem:
     return GeneratedRiskItem(
         cause="c", event="e", effect="f",
-        category=category,
+        axis=axis,
         probability_pct=50, impact=3,
         proximity=Proximity.NEAR_TERM,
         triggers=[],
@@ -29,7 +29,7 @@ def test_grounded_risk_gets_high_confidence():
     retriever = HybridRetriever()
     retriever.build([chunk])
 
-    mock_register = GeneratedRegister(risks=[_mock_risk(RiskCategory.ENGINEERING_QUALITY, ["chunk-abc123"])])
+    mock_register = GeneratedRegister(risks=[_mock_risk(RiskAxis.ENGINEERING_QUALITY, ["chunk-abc123"])])
 
     with patch("src.ai.generator.call_structured", return_value=mock_register):
         items = generate_register(ProjectContext(), retriever)
@@ -41,7 +41,7 @@ def test_grounded_risk_gets_high_confidence():
 
 def test_hallucinated_chunk_id_is_filtered_out_and_does_not_grant_high_confidence():
     mock_register = GeneratedRegister(
-        risks=[_mock_risk(RiskCategory.BUDGET_COST, ["chunk-does-not-exist"])]
+        risks=[_mock_risk(RiskAxis.BUDGET_COST, ["chunk-does-not-exist"])]
     )
 
     with patch("src.ai.generator.call_structured", return_value=mock_register):
@@ -53,7 +53,7 @@ def test_hallucinated_chunk_id_is_filtered_out_and_does_not_grant_high_confidenc
 
 def test_ungrounded_risk_with_context_gets_medium_confidence():
     context = ProjectContext(objectives=["Modernize checkout"])
-    mock_register = GeneratedRegister(risks=[_mock_risk(RiskCategory.TEAM_RESOURCING)])
+    mock_register = GeneratedRegister(risks=[_mock_risk(RiskAxis.TEAM_RESOURCING)])
 
     with patch("src.ai.generator.call_structured", return_value=mock_register):
         items = generate_register(context, None)
@@ -62,7 +62,7 @@ def test_ungrounded_risk_with_context_gets_medium_confidence():
 
 
 def test_ungrounded_risk_with_no_context_gets_low_confidence():
-    mock_register = GeneratedRegister(risks=[_mock_risk(RiskCategory.STAKEHOLDER_BUSINESS)])
+    mock_register = GeneratedRegister(risks=[_mock_risk(RiskAxis.STAKEHOLDER_BUSINESS)])
 
     with patch("src.ai.generator.call_structured", return_value=mock_register):
         items = generate_register(ProjectContext(), None)
@@ -72,7 +72,7 @@ def test_ungrounded_risk_with_no_context_gets_low_confidence():
 
 def test_ids_assigned_sequentially():
     mock_register = GeneratedRegister(
-        risks=[_mock_risk(RiskCategory.BUDGET_COST), _mock_risk(RiskCategory.TEAM_RESOURCING)]
+        risks=[_mock_risk(RiskAxis.BUDGET_COST), _mock_risk(RiskAxis.TEAM_RESOURCING)]
     )
     with patch("src.ai.generator.call_structured", return_value=mock_register):
         items = generate_register(ProjectContext(), None)

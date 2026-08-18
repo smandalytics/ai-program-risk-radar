@@ -6,21 +6,21 @@ import csv
 import io
 import uuid
 
-from src.models.enums import Confidence, Proximity, ResponseStrategy, RiskCategory, RiskStatus
+from src.models.enums import RADAR_AXIS_LABELS, Confidence, Proximity, ResponseStrategy, RiskStatus, parse_risk_axis
 from src.models.risk_register import RiskDescription, RiskRegisterItem
 
 CSV_COLUMNS = [
-    "ID", "Category", "Cause", "Event", "Effect", "Probability %", "Impact (1-5)",
+    "ID", "Risk Axis", "Cause", "Event", "Effect", "Probability %", "Impact (1-5)",
     "Risk Score", "Proximity", "Triggers", "Owner", "Response Strategy", "Status",
 ]
-REQUIRED_CSV_COLUMNS = {"Category", "Event"}
+REQUIRED_CSV_COLUMNS = {"Risk Axis", "Event"}
 
 
 def to_editor_rows(items: list[RiskRegisterItem]) -> list[dict]:
     return [
         {
             "ID": item.id,
-            "Category": item.category.value,
+            "Risk Axis": RADAR_AXIS_LABELS[item.axis],
             "Cause": item.description.cause,
             "Event": item.description.event,
             "Effect": item.description.effect,
@@ -41,7 +41,7 @@ def from_editor_rows(rows: list[dict]) -> list[RiskRegisterItem]:
     result = []
     for row in rows:
         # Skip fully-blank rows the editor adds for new-row entry.
-        if not row.get("Category") or not row.get("Event"):
+        if not row.get("Risk Axis") or not row.get("Event"):
             continue
         row_id = row.get("ID") or f"RISK-{uuid.uuid4().hex[:6].upper()}"
         result.append(
@@ -52,7 +52,7 @@ def from_editor_rows(rows: list[dict]) -> list[RiskRegisterItem]:
                     event=row.get("Event", ""),
                     effect=row.get("Effect", ""),
                 ),
-                category=RiskCategory(row["Category"]),
+                axis=parse_risk_axis(row["Risk Axis"]),
                 probability_pct=float(row.get("Probability %", 0) or 0),
                 impact=int(row.get("Impact (1-5)", 1) or 1),
                 proximity=Proximity(row.get("Proximity", Proximity.MID_TERM.value)),

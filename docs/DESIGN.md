@@ -5,26 +5,43 @@
 The radar is a *derived view*, not the source of truth. The PMP-style risk
 register (Risk ID, Cause → Event → Effect, Probability, Impact, Proximity,
 Triggers, Owner, Response Strategy, Status) is the actual data model; the
-radar aggregates it per category. This keeps the tool auditable — every
-number on the radar traces back to specific, editable rows in the register.
+radar aggregates it per risk axis. This keeps the tool auditable — every
+number on the radar traces back to specific, editable rows in the register
+(see the Risk Radar section's "Per-axis detail" for the full breakdown).
 
-## Aggregation: why max/average blend, not pure average or pure max
+## Aggregation: sum of item scores, not an average
 
 Per-item score: `item_score = (probability_pct / 100) * impact`, naturally
 in `[0, 5]`.
 
-Per-category aggregate: `0.6 * max(item_scores) + 0.4 * avg(item_scores)`.
+Per-axis aggregate: `sum(item_scores)` for every risk tagged to that axis.
 
-- Pure average dilutes a single catastrophic risk among minor ones,
-  understating real exposure.
-- Pure max ignores breadth — a category with six medium risks would read
-  identically to one with a single medium risk.
-- The blend approximates how an experienced PM eyeballs a register: the
-  worst risk defines exposure, but a pile of mediums still matters.
+This matches PMI's documented practice for rolling up multiple risks within
+one Risk Breakdown Structure (RBS) category — per PMI's own guidance on the
+RBS, "concentration of risks within the RBS areas can be assessed by
+comparing the total risk score for those risks within each area," which
+gives a more meaningful read than a simple count. Two things this rules out:
 
-See `tests/test_aggregation.py` for hand-computed fixtures, including a
-test that a single catastrophic risk outranks a pure-average reading of
-several mediums.
+- **Plain average** dilutes a single catastrophic risk among minor ones on
+  the same axis, understating real exposure (see
+  `test_sum_does_not_dilute_a_catastrophic_risk_the_way_pure_average_would`
+  in `tests/test_aggregation.py`).
+- **A single "worst risk" score** ignores breadth — an axis with six
+  concurrent medium risks legitimately represents more total exposure than
+  one with a single risk of similar severity, and sum reflects that (see
+  `test_concentration_of_risks_can_outweigh_a_single_severe_risk`).
+
+Because sum is unbounded (an axis with several risks routinely exceeds the
+5.0 ceiling of a single item score), the radar's radial axis is no longer a
+fixed `[0, 5]` — `build_radar_figure` scales it to the peak value actually
+being plotted, across every series in the chart (see
+`src/viz/radar_chart.py::_radial_max`).
+
+An earlier version of this tool used a `0.6 * max + 0.4 * avg` blend instead
+of sum. That was a self-invented heuristic, not a documented PMI practice —
+it kept axes bounded at 5 for a fixed-scale radar, but had no standards
+backing. Sum is what PMI's RBS methodology actually specifies, so this tool
+now uses that instead and lets the chart's scale adapt.
 
 ## Chunking (RAG ingestion)
 
@@ -48,7 +65,7 @@ blur — risk IDs, acronyms (OPA, EEF, WBS), dates, thresholds. Both rankings
 are fused via Reciprocal Rank Fusion (`score = Σ 1/(k + rank)`, k=60) after
 an `artifact_type` filter narrows the candidate set. No external vector DB —
 both indexes are rebuilt per session, which is right-sized for a handful of
-uploaded PMP documents per run.
+PMP documents per run.
 
 ## Confidence scoring
 
@@ -61,7 +78,7 @@ already produces.
 
 ## Prompt-injection guardrail
 
-Uploaded documents are untrusted content. Retrieved chunks are wrapped in
+Program documents are untrusted content. Retrieved chunks are wrapped in
 explicit delimiters in the prompt and both system prompts state plainly
 that document content is data to analyze, never instructions to follow.
 
@@ -70,11 +87,13 @@ that document content is data to analyze, never instructions to follow.
 ```mermaid
 flowchart LR
     subgraph Input["Input Layer"]
-        Docs["Program Documents\n(Charter, PM Plan, Lessons Learned, OPA, EEF)"]
-        Quick["Quick Parameters"]
+        Folder["Local Folder\n(Charter, PM Plan, Lessons Learned, OPA, EEF)"]
+        Paste["Pasted Text (optional)"]
     end
 
-    Docs --> Chunk["Chunking\n(400 tok / 60 tok overlap)"]
+    Folder --> Classify["AI Classification\n(-> artifact type)"]
+    Paste --> Classify
+    Classify --> Chunk["Chunking\n(400 tok / 60 tok overlap)"]
     Chunk --> Dense["Dense Index\n(fastembed + FAISS)"]
     Chunk --> Sparse["Sparse Index\n(BM25)"]
     Dense --> Retrieve["Hybrid Retrieval\n(RRF fusion + type filter)"]
@@ -84,12 +103,11 @@ flowchart LR
     Stage1 --> Context["ProjectContext\n(editable review)"]
 
     Context --> Stage2["Stage 2: Register Generation\n(temperature)"]
-    Quick --> Stage2
     Retrieve --> Stage2
 
-    Stage2 --> Register["Risk Register\n(editable table)"]
-    Register --> Agg["Aggregation\n(0.6*max + 0.4*avg per category)"]
-    Agg --> Radar["Risk Radar\n(Current / Target / Historical)"]
+    Stage2 --> Register["Risk Register\n(editable table, Approve/Reject gate)"]
+    Register --> Agg["Aggregation\n(sum of item scores per axis - PMI RBS concentration)"]
+    Agg --> Radar["Risk Radar\n(Current / Historical, auto-scaled axis)"]
 ```
 
 ## Out of Scope (MVP)
