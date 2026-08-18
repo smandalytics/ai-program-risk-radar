@@ -6,7 +6,7 @@ for the rationale behind the 0.6/0.4 max/average blend.
 """
 
 from src.models.enums import ALL_AXES, RiskCategory
-from src.models.radar_snapshot import AxisScore, TargetProfile
+from src.models.radar_snapshot import AxisScore
 from src.models.risk_register import RiskRegisterItem
 
 MAX_WEIGHT = 0.6
@@ -75,14 +75,3 @@ def apply_axis_overrides(
         else:
             result[axis] = AxisScore(aggregate_score=value, item_count=0)
     return result
-
-
-def target_profile_to_axis_scores(
-    target: TargetProfile, axes: list[RiskCategory]
-) -> dict[RiskCategory, AxisScore]:
-    """Target profiles carry one number per category (no underlying
-    register items), so item_count/hottest_risk are left unset."""
-    return {
-        axis: AxisScore(aggregate_score=target.category_targets.get(axis), item_count=0)
-        for axis in axes
-    }

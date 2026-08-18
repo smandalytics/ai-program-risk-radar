@@ -26,13 +26,3 @@ class GeneratedRiskItem(BaseModel):
 
 class GeneratedRegister(BaseModel):
     risks: list[GeneratedRiskItem]
-
-
-class TargetSuggestion(BaseModel):
-    category: RiskCategory
-    target_score: float = Field(ge=0, le=5)
-    rationale: str
-
-
-class GeneratedTargetProfile(BaseModel):
-    suggestions: list[TargetSuggestion]

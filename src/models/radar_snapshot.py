@@ -20,11 +20,3 @@ class RadarSnapshot(BaseModel):
     historical_label: str | None = None  # e.g. "Sprint 14 baseline"
     category_scores: dict[RiskCategory, AxisScore] = Field(default_factory=dict)
     source_register_version_id: str | None = None
-
-
-class TargetProfile(BaseModel):
-    id: str
-    set_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
-    method: Literal["user_set", "ai_suggested"]
-    category_targets: dict[RiskCategory, float] = Field(default_factory=dict)  # 0-5
-    rationale: dict[RiskCategory, str] = Field(default_factory=dict)  # populated if ai_suggested

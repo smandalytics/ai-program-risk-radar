@@ -11,7 +11,6 @@ import streamlit as st
 
 from src.models.enums import RiskCategory
 from src.models.project_context import ProjectContext
-from src.models.radar_snapshot import TargetProfile
 from src.models.risk_register import RiskRegisterItem, RiskRegisterVersion
 from src.rag.retriever import HybridRetriever
 
@@ -31,7 +30,6 @@ def init_session() -> None:
     st.session_state.setdefault("selected_axes", set())  # set[RiskCategory]
     st.session_state.setdefault("radar_generated", False)
     st.session_state.setdefault("historical_versions", [])  # list[RiskRegisterVersion]
-    st.session_state.setdefault("target_profile", None)  # TargetProfile | None
     st.session_state.setdefault("generation_count", 0)
 
 
@@ -177,7 +175,3 @@ def import_historical_version(label: str, items: list[RiskRegisterItem]) -> None
         items=items,
     )
     st.session_state["historical_versions"].append(version)
-
-
-def set_target_profile(target: TargetProfile) -> None:
-    st.session_state["target_profile"] = target

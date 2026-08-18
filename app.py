@@ -8,7 +8,6 @@ from src.aggregation.compute_radar_scores import (
     apply_axis_overrides,
     axis_has_sufficient_context,
     compute_radar_scores,
-    target_profile_to_axis_scores,
 )
 from src.ingestion.document_processor import ARTIFACT_LABELS, input_richness, process_folder_and_pasted_text
 from src.ingestion.folder_scanner import FolderScanError
@@ -20,7 +19,6 @@ from src.models.enums import (
     RiskCategory,
     RiskStatus,
 )
-from src.models.radar_snapshot import TargetProfile
 from src.models.risk_register import RiskDescription, RiskRegisterItem
 from src.rag.retriever import HybridRetriever
 from src.sample_data.sample_programs import mock_risk_register
@@ -47,7 +45,6 @@ from src.session import (
     set_register_status,
     set_retriever,
     set_selected_axes,
-    set_target_profile,
     update_register,
 )
 from src.ui_helpers import from_editor_rows, parse_register_csv, register_to_csv, to_editor_rows
@@ -324,53 +321,20 @@ if get_register_status() == "approved":
 
         with col_chart:
             st.subheader("Overlays")
-            col_target, col_hist = st.columns(2)
-            with col_target:
-                st.markdown("**Target Profile**")
-                target_mode = st.radio(
-                    "Set target scores", ["Manually", "AI-suggested"], horizontal=True, label_visibility="collapsed"
-                )
-                if target_mode == "Manually":
-                    with st.form("manual_target_form"):
-                        manual_targets = {}
-                        for axis in axes:
-                            current_val = overridden[axis].aggregate_score or 0.0
-                            manual_targets[axis] = st.slider(
-                                RADAR_AXIS_LABELS[axis], 0.0, 5.0, min(current_val, 5.0), 0.1, key=f"target_{axis.value}"
-                            )
-                        if st.form_submit_button("Save target profile"):
-                            set_target_profile(
-                                TargetProfile(id="TARGET-manual", method="user_set", category_targets=manual_targets)
-                            )
-                            st.success("Target profile saved.")
-                else:
-                    st.caption("Estimates residual risk per category assuming each risk's response strategy succeeds.")
-                    if st.button("Generate AI-suggested target profile"):
-                        from src.ai.target_suggester import suggest_target_profile
-
-                        try:
-                            with st.spinner("Estimating post-mitigation targets..."):
-                                profile = suggest_target_profile(items)
-                            set_target_profile(profile)
-                            st.success("AI-suggested target profile saved.")
-                        except RuntimeError as e:
-                            st.error(f"Couldn't generate target profile: {e}")
-
-            with col_hist:
-                st.markdown("**Historical**")
-                hist_label = st.text_input("Label", key="hist_label", placeholder="e.g. Sprint 14 baseline")
-                hist_csv = st.file_uploader(
-                    "Upload a historical register (CSV)", type=["csv"], key="hist_csv_upload"
-                )
-                if hist_csv is not None and st.button("Import as Historical"):
-                    try:
-                        hist_rows = parse_register_csv(hist_csv)
-                        hist_items = from_editor_rows(hist_rows)
-                        label = hist_label.strip() or "Imported historical register"
-                        import_historical_version(label, hist_items)
-                        st.success(f"Imported historical register as '{label}'.")
-                    except (ValueError, KeyError) as e:
-                        st.error(f"Couldn't import historical CSV: {e}")
+            st.markdown("**Historical**")
+            hist_label = st.text_input("Label", key="hist_label", placeholder="e.g. Sprint 14 baseline")
+            hist_csv = st.file_uploader(
+                "Upload a historical register (CSV)", type=["csv"], key="hist_csv_upload"
+            )
+            if hist_csv is not None and st.button("Import as Historical"):
+                try:
+                    hist_rows = parse_register_csv(hist_csv)
+                    hist_items = from_editor_rows(hist_rows)
+                    label = hist_label.strip() or "Imported historical register"
+                    import_historical_version(label, hist_items)
+                    st.success(f"Imported historical register as '{label}'.")
+                except (ValueError, KeyError) as e:
+                    st.error(f"Couldn't import historical CSV: {e}")
 
             historical_versions = st.session_state.get("historical_versions", [])
             selected_historical = None
@@ -382,10 +346,6 @@ if get_register_status() == "approved":
 
             series = {"current": overridden}
             labels = {"current": "Current"}
-            target_profile = st.session_state.get("target_profile")
-            if target_profile:
-                series["target"] = target_profile_to_axis_scores(target_profile, axes)
-                labels["target"] = f"Target ({target_profile.method.replace('_', ' ')})"
             if selected_historical:
                 series[f"historical:{selected_historical.label}"] = compute_radar_scores(selected_historical.items)
                 labels[f"historical:{selected_historical.label}"] = f"Historical: {selected_historical.label}"
@@ -393,11 +353,6 @@ if get_register_status() == "approved":
             st.divider()
             fig = build_radar_figure(axes, series, labels)
             st.plotly_chart(fig, use_container_width=True)
-
-            if target_profile and target_profile.rationale:
-                with st.expander("AI target-profile rationale"):
-                    for axis, reason in target_profile.rationale.items():
-                        st.markdown(f"**{RADAR_AXIS_LABELS.get(axis, axis.value)}**: {reason}")
 
             st.caption(
                 "Each spoke: `0.6 x max(item scores) + 0.4 x avg(item scores)` across "
