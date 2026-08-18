@@ -1,4 +1,10 @@
-from src.aggregation.compute_radar_scores import active_axes, compute_axis_score, compute_radar_scores
+from src.aggregation.compute_radar_scores import (
+    active_axes,
+    apply_axis_overrides,
+    axis_has_sufficient_context,
+    compute_axis_score,
+    compute_radar_scores,
+)
 from src.models.enums import (
     Confidence,
     Proximity,
@@ -6,7 +12,6 @@ from src.models.enums import (
     RiskCategory,
     RiskStatus,
 )
-from src.models.program_inputs import ComplianceInputs
 from src.models.risk_register import RiskDescription, RiskRegisterItem
 
 
@@ -85,21 +90,47 @@ def test_pure_average_would_understate_the_catastrophic_case():
     assert score.aggregate_score > pure_average
 
 
-def test_active_axes_excludes_compliance_when_not_regulated():
-    axes = active_axes(ComplianceInputs())
-    assert RiskCategory.COMPLIANCE_REGULATORY not in axes
-    assert len(axes) == 7
-
-
-def test_active_axes_includes_compliance_when_regulated():
-    axes = active_axes(ComplianceInputs(regulatory_context=["GDPR"]))
-    assert RiskCategory.COMPLIANCE_REGULATORY in axes
+def test_active_axes_returns_all_eight():
+    axes = active_axes()
     assert len(axes) == 8
+    assert RiskCategory.COMPLIANCE_REGULATORY in axes
 
 
 def test_compute_radar_scores_covers_all_active_axes():
     items = [make_item("R-1", RiskCategory.BUDGET_COST, probability_pct=50, impact=3)]
-    scores = compute_radar_scores(items, ComplianceInputs())
-    assert set(scores.keys()) == set(active_axes(ComplianceInputs()))
+    scores = compute_radar_scores(items)
+    assert set(scores.keys()) == set(active_axes())
     assert scores[RiskCategory.BUDGET_COST].item_count == 1
     assert scores[RiskCategory.ENGINEERING_QUALITY].aggregate_score is None
+
+
+def test_apply_axis_overrides_replaces_only_targeted_axes():
+    items = [make_item("R-1", RiskCategory.BUDGET_COST, probability_pct=50, impact=3)]
+    scores = compute_radar_scores(items)
+    overridden = apply_axis_overrides(scores, {RiskCategory.BUDGET_COST: 4.5})
+    assert overridden[RiskCategory.BUDGET_COST].aggregate_score == 4.5
+    for axis, score in scores.items():
+        if axis != RiskCategory.BUDGET_COST:
+            assert overridden[axis].aggregate_score == score.aggregate_score
+
+
+def test_apply_axis_overrides_preserves_hottest_risk_metadata():
+    items = [make_item("R-1", RiskCategory.BUDGET_COST, probability_pct=50, impact=3)]
+    scores = compute_radar_scores(items)
+    overridden = apply_axis_overrides(scores, {RiskCategory.BUDGET_COST: 4.5})
+    assert overridden[RiskCategory.BUDGET_COST].hottest_risk_id == "R-1"
+    assert overridden[RiskCategory.BUDGET_COST].item_count == 1
+
+
+def test_apply_axis_overrides_empty_overrides_is_noop():
+    items = [make_item("R-1", RiskCategory.BUDGET_COST, probability_pct=50, impact=3)]
+    scores = compute_radar_scores(items)
+    overridden = apply_axis_overrides(scores, {})
+    assert overridden == scores
+
+
+def test_axis_has_sufficient_context_reflects_item_count():
+    items = [make_item("R-1", RiskCategory.BUDGET_COST, probability_pct=50, impact=3)]
+    scores = compute_radar_scores(items)
+    assert axis_has_sufficient_context(RiskCategory.BUDGET_COST, scores) is True
+    assert axis_has_sufficient_context(RiskCategory.ENGINEERING_QUALITY, scores) is False

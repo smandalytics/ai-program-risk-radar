@@ -1,14 +1,14 @@
 """Stage 2: risk register generation, grounded in retrieved document
-evidence (primarily Lessons Learned) plus ProjectContext and Quick
-Parameters. See docs/DESIGN.md.
+evidence (primarily Lessons Learned) plus ProjectContext. See
+docs/DESIGN.md.
 """
 
 from src.ai.client import call_structured
 from src.ai.generation_schema import GeneratedRegister
 from src.ai.prompt_builder import INJECTION_GUARDRAIL, delimit_chunks
+from src.aggregation.compute_radar_scores import active_axes
 from src.config import LLMConfig
-from src.models.enums import DEFAULT_AXES, ArtifactType, Confidence, RiskCategory
-from src.models.program_inputs import ProgramInputs
+from src.models.enums import ArtifactType, Confidence, RiskCategory
 from src.models.project_context import ProjectContext
 from src.models.risk_register import RiskDescription, RiskRegisterItem
 from src.rag.retriever import HybridRetriever
@@ -72,48 +72,11 @@ def _format_project_context(context: ProjectContext) -> str:
     return "\n".join(lines)
 
 
-def _format_program_inputs(inputs: ProgramInputs) -> str:
-    lines = [
-        f"Program: {inputs.program_name}",
-        f"Team: {inputs.team.size} people"
-        + (f", {inputs.team.seniority_mix}" if inputs.team.seniority_mix else "")
-        + (f", {inputs.team.new_team_members} new" if inputs.team.new_team_members else "")
-        + (", distributed" if inputs.team.distributed_team else ""),
-        f"Agile: {inputs.agile.sprint_length_weeks}-week sprints, velocity trend {inputs.agile.velocity_trend}",
-        f"Scope: requirements {inputs.scope.requirements_stability}, backlog {inputs.scope.backlog_maturity}",
-        f"Dependencies: {inputs.dependencies.external_teams} external teams, "
-        f"{inputs.dependencies.third_party_integrations} third-party integrations",
-    ]
-    if inputs.budget.total_budget_usd:
-        lines.append(
-            f"Budget: ${inputs.budget.total_budget_usd:,.0f}, "
-            f"{inputs.budget.budget_consumed_pct or 0:.0f}% consumed, {inputs.budget.funding_model or 'unspecified'} model"
-        )
-    if inputs.compliance.regulatory_context:
-        lines.append("Regulatory context: " + ", ".join(inputs.compliance.regulatory_context))
-    if inputs.stakeholders.executive_sponsor_engagement:
-        lines.append(
-            f"Sponsor engagement: {inputs.stakeholders.executive_sponsor_engagement}, "
-            f"stakeholder alignment: {inputs.stakeholders.stakeholder_alignment}"
-        )
-    if inputs.narrative_context:
-        lines.append("Narrative: " + inputs.narrative_context)
-    return "\n".join(lines)
-
-
-def _active_categories(inputs: ProgramInputs) -> list[RiskCategory]:
-    categories = list(DEFAULT_AXES)
-    if inputs.compliance.is_regulated:
-        categories.append(RiskCategory.COMPLIANCE_REGULATORY)
-    return categories
-
-
 def generate_register(
-    program_inputs: ProgramInputs,
     project_context: ProjectContext,
     retriever: HybridRetriever | None,
 ) -> list[RiskRegisterItem]:
-    categories = _active_categories(program_inputs)
+    categories = active_axes()
 
     retrieved_chunks = []
     valid_chunk_ids: set[str] = set()
@@ -129,7 +92,6 @@ def generate_register(
 
     user_prompt = (
         f"Risk categories to cover (use these exact values): {[c.value for c in categories]}\n\n"
-        f"--- Program parameters ---\n{_format_program_inputs(program_inputs)}\n\n"
         f"--- Project context (from documents, if any) ---\n{_format_project_context(project_context)}\n\n"
         f"--- Retrieved historical evidence ---\n{delimit_chunks(retrieved_chunks)}"
     )

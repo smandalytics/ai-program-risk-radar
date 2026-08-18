@@ -32,8 +32,10 @@ demonstrate two things at once:
   score traces back to specific rows in the risk register, which you can
   inspect and edit.
 - AI-generated risks are a **starting draft**, calibrated by the model's
-  read of your documents and parameters — review them like you would a
-  first draft from a junior analyst, not a finished risk assessment.
+  read of your uploaded documents — review them like you would a first
+  draft from a junior analyst, not a finished risk assessment. That's why
+  the app asks you to explicitly approve or reject the register before
+  it feeds the radar.
 - The tool does not verify claims made *inside* your uploaded documents —
   it extracts and reasons over what's there, which is only as accurate as
   the source material.

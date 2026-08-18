@@ -5,8 +5,7 @@ scores into the single number plotted per radar spoke. See docs/DESIGN.md
 for the rationale behind the 0.6/0.4 max/average blend.
 """
 
-from src.models.enums import DEFAULT_AXES, RiskCategory
-from src.models.program_inputs import ComplianceInputs
+from src.models.enums import ALL_AXES, RiskCategory
 from src.models.radar_snapshot import AxisScore, TargetProfile
 from src.models.risk_register import RiskRegisterItem
 
@@ -14,13 +13,11 @@ MAX_WEIGHT = 0.6
 AVG_WEIGHT = 0.4
 
 
-def active_axes(compliance: ComplianceInputs | None = None) -> list[RiskCategory]:
-    """The 7 fixed axes, plus Compliance & Regulatory only when the program
-    has regulatory context."""
-    axes = list(DEFAULT_AXES)
-    if compliance is not None and compliance.is_regulated:
-        axes.append(RiskCategory.COMPLIANCE_REGULATORY)
-    return axes
+def active_axes() -> list[RiskCategory]:
+    """All 8 axes. Which ones actually render on a given radar is decided
+    by the user's axis selection + context-sufficiency gate (app.py), not
+    by a hidden per-category flag."""
+    return list(ALL_AXES)
 
 
 def compute_axis_score(items: list[RiskRegisterItem]) -> AxisScore:
@@ -40,10 +37,7 @@ def compute_axis_score(items: list[RiskRegisterItem]) -> AxisScore:
     )
 
 
-def compute_radar_scores(
-    items: list[RiskRegisterItem],
-    compliance: ComplianceInputs | None = None,
-) -> dict[RiskCategory, AxisScore]:
+def compute_radar_scores(items: list[RiskRegisterItem]) -> dict[RiskCategory, AxisScore]:
     """Group register items by category and compute one AxisScore per axis.
 
     Axes with zero tagged items get AxisScore(aggregate_score=None) -
@@ -53,10 +47,34 @@ def compute_radar_scores(
     for item in items:
         by_category.setdefault(item.category, []).append(item)
 
-    return {
-        axis: compute_axis_score(by_category.get(axis, []))
-        for axis in active_axes(compliance)
-    }
+    return {axis: compute_axis_score(by_category.get(axis, [])) for axis in active_axes()}
+
+
+def axis_has_sufficient_context(axis: RiskCategory, scores: dict[RiskCategory, AxisScore]) -> bool:
+    """An axis has 'enough context' once at least one risk is tagged to
+    it. Drives the axis-selection gate in app.py: a user can only include
+    an axis on the radar once this is true (or they supply a risk to make
+    it true)."""
+    score = scores.get(axis)
+    return score is not None and score.item_count > 0
+
+
+def apply_axis_overrides(
+    scores: dict[RiskCategory, AxisScore],
+    overrides: dict[RiskCategory, float],
+) -> dict[RiskCategory, AxisScore]:
+    """Returns a new scores dict where any axis present in `overrides` has
+    its aggregate_score replaced by the override value, with
+    hottest_risk_id/hottest_risk_score/item_count preserved from the
+    computed value. Axes not in `overrides` pass through unchanged. Pure -
+    does not mutate `scores`."""
+    result = dict(scores)
+    for axis, value in overrides.items():
+        if axis in result:
+            result[axis] = result[axis].model_copy(update={"aggregate_score": value})
+        else:
+            result[axis] = AxisScore(aggregate_score=value, item_count=0)
+    return result
 
 
 def target_profile_to_axis_scores(

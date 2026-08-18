@@ -1,17 +1,8 @@
-"""Mock/sample data for the Phase 0 static radar and the "Try a sample
-program" quick-start preset. No AI calls involved here."""
+"""Mock/sample data for the mock-data radar preview and the "Try a sample
+program" quick-start preset. No AI calls involved in mock_risk_register();
+sample_documents() feeds the real document-driven pipeline end-to-end."""
 
-from src.models.enums import Confidence, Proximity, ResponseStrategy, RiskCategory, RiskStatus
-from src.models.program_inputs import (
-    AgileInputs,
-    BudgetInputs,
-    ComplianceInputs,
-    DependencyInputs,
-    ProgramInputs,
-    ScopeInputs,
-    StakeholderInputs,
-    TeamInputs,
-)
+from src.models.enums import ArtifactType, Confidence, Proximity, ResponseStrategy, RiskCategory, RiskStatus
 from src.models.risk_register import RiskDescription, RiskRegisterItem
 
 
@@ -60,19 +51,70 @@ def mock_risk_register() -> list[RiskRegisterItem]:
     ]
 
 
-def sample_program_inputs() -> ProgramInputs:
-    return ProgramInputs(
-        program_name="Checkout Modernization",
-        team=TeamInputs(size=9, seniority_mix="4 senior / 3 mid / 2 junior", new_team_members=2, distributed_team=True),
-        agile=AgileInputs(sprint_length_weeks=2, velocity_trend="volatile", sprints_completed=11),
-        scope=ScopeInputs(requirements_stability="evolving", backlog_maturity="partially_groomed"),
-        dependencies=DependencyInputs(external_teams=2, third_party_integrations=1,
-                                       critical_path_dependencies=["Payments API v3 migration"]),
-        budget=BudgetInputs(total_budget_usd=850_000, budget_consumed_pct=62, funding_model="phased"),
-        compliance=ComplianceInputs(regulatory_context=["PCI-DSS"]),
-        stakeholders=StakeholderInputs(executive_sponsor_engagement="low", stakeholder_alignment="mixed"),
-        narrative_context=(
-            "Rebuilding the checkout flow ahead of a Q4 payments provider migration. "
-            "Team recently absorbed two new hires and has had inconsistent sprint velocity."
+def sample_documents() -> dict[ArtifactType, str]:
+    """Short, hand-written program documents for the "Try a sample
+    program" one-click demo. Feeds the real chunking/RAG/extraction
+    pipeline, not a shortcut around it."""
+    return {
+        ArtifactType.CHARTER: (
+            "Program: Checkout Modernization\n\n"
+            "Objectives: Rebuild the checkout flow ahead of a Q4 payments provider "
+            "migration, improving conversion and reliability while cutting page load "
+            "time in half.\n\n"
+            "Scope: Redesign the checkout service, integrate the new payments "
+            "provider API, and migrate existing customer payment methods.\n\n"
+            "Assumptions: The current payments vendor contract remains active through "
+            "the migration window. The core platform team will not undergo further "
+            "reorganization during the program.\n\n"
+            "Constraints: Budget capped at $850,000 for the fiscal year. Must launch "
+            "before the vendor's legacy API is deprecated at the end of Q4.\n\n"
+            "Key stakeholders: VP of Engineering (sponsor), Head of Payments, Director "
+            "of Customer Support.\n\n"
+            "Success criteria: Checkout conversion rate improves by at least 5%, "
+            "checkout page load time under 1.5s, zero critical incidents in the first "
+            "30 days post-launch."
         ),
-    )
+        ArtifactType.SCOPE_PLAN: (
+            "Scope baseline: New checkout UI, payments provider integration layer, "
+            "saved-payment-method migration tooling, and updated fraud-check hooks. "
+            "Out of scope: loyalty program integration, subscription billing changes."
+        ),
+        ArtifactType.SCHEDULE_PLAN: (
+            "Schedule baseline: 12 two-week sprints. Milestone 1 (Sprint 4): payments "
+            "provider sandbox integration complete. Milestone 2 (Sprint 8): UI "
+            "redesign feature-complete. Milestone 3 (Sprint 11): full migration "
+            "rehearsal in staging. Launch targeted for Sprint 12."
+        ),
+        ArtifactType.COST_PLAN: (
+            "Cost baseline: $850,000 total, phased funding released per milestone. "
+            "62% of budget consumed as of the most recent reporting period, tracking "
+            "slightly ahead of the burn-down plan due to vendor integration overruns."
+        ),
+        ArtifactType.LESSONS_LEARNED: (
+            "During a prior Q2 payments migration, insufficient sandbox testing led "
+            "to a production outage. Root cause: the vendor's staging environment "
+            "didn't mirror production rate limits.\n\n"
+            "A prior program underestimated onboarding time for distributed team "
+            "members, causing a 2-sprint capacity shortfall in month one.\n\n"
+            "Scope creep on a prior release was traced back to an under-specified "
+            "acceptance-criteria template in the backlog grooming process.\n\n"
+            "A previous vendor integration shipped without a rollback plan; when an "
+            "issue surfaced post-launch, the team spent 3 days building one under "
+            "pressure instead of having it ready in advance."
+        ),
+        ArtifactType.OPA: (
+            "Organizational risk policy: any risk with a computed severity above 3.5 "
+            "requires a documented mitigation plan and named owner before sprint "
+            "planning. Standard response-strategy guidance favors mitigate over "
+            "accept for anything touching customer payment data."
+        ),
+        ArtifactType.EEF: (
+            "The checkout service processes cardholder data and is subject to "
+            "PCI-DSS compliance requirements, including an annual audit. The team is "
+            "distributed across two time zones. The organization is mid-migration to "
+            "a new cloud provider, which has occasionally caused unrelated "
+            "infrastructure instability. Market conditions have increased pressure to "
+            "ship the new checkout experience ahead of a competitor's holiday-season "
+            "launch."
+        ),
+    }

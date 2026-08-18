@@ -9,7 +9,7 @@ class RiskCategory(str, Enum):
     DEPENDENCIES_INTEGRATION = "dependencies_integration"
     STAKEHOLDER_BUSINESS = "stakeholder_business"
     BUDGET_COST = "budget_cost"
-    COMPLIANCE_REGULATORY = "compliance_regulatory"  # conditional 8th axis
+    COMPLIANCE_REGULATORY = "compliance_regulatory"
 
 
 RADAR_AXIS_LABELS: dict[RiskCategory, str] = {
@@ -23,9 +23,10 @@ RADAR_AXIS_LABELS: dict[RiskCategory, str] = {
     RiskCategory.COMPLIANCE_REGULATORY: "Compliance & Regulatory",
 }
 
-# Always-shown axes; Compliance & Regulatory is added only when the program
-# has regulatory context (see src/aggregation/compute_radar_scores.py).
-DEFAULT_AXES: list[RiskCategory] = [
+# All 8 axes are always selectable; which ones actually render is governed
+# by the user's axis selection + context-sufficiency gate in app.py, not by
+# a hidden per-category flag.
+ALL_AXES: list[RiskCategory] = [
     RiskCategory.ENGINEERING_QUALITY,
     RiskCategory.DELIVERY_SCHEDULE,
     RiskCategory.SCOPE_REQUIREMENTS,
@@ -33,6 +34,7 @@ DEFAULT_AXES: list[RiskCategory] = [
     RiskCategory.DEPENDENCIES_INTEGRATION,
     RiskCategory.STAKEHOLDER_BUSINESS,
     RiskCategory.BUDGET_COST,
+    RiskCategory.COMPLIANCE_REGULATORY,
 ]
 
 
