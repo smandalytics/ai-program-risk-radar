@@ -11,7 +11,7 @@ from src.models.risk_register import RiskDescription, RiskRegisterItem
 
 CSV_COLUMNS = [
     "ID", "Category", "Cause", "Event", "Effect", "Probability %", "Impact (1-5)",
-    "Risk Score", "Proximity", "Triggers", "Owner", "Response Strategy", "Status", "Confidence",
+    "Risk Score", "Proximity", "Triggers", "Owner", "Response Strategy", "Status",
 ]
 REQUIRED_CSV_COLUMNS = {"Category", "Event"}
 
@@ -32,7 +32,6 @@ def to_editor_rows(items: list[RiskRegisterItem]) -> list[dict]:
             "Owner": item.owner,
             "Response Strategy": item.response_strategy.value,
             "Status": item.status.value,
-            "Confidence": item.confidence.value,
         }
         for item in items
     ]

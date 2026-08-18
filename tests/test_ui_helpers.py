@@ -67,7 +67,10 @@ def test_csv_export_import_roundtrip():
         assert recon.owner == orig.owner
         assert recon.response_strategy == orig.response_strategy
         assert recon.status == orig.status
-        assert recon.confidence == orig.confidence
+        # Confidence isn't part of the table/CSV shape (it's a derived AI
+        # signal, not user-editable data) - reconstructed rows always fall
+        # back to the model's default rather than round-tripping.
+        assert recon.confidence == Confidence.LOW
 
 
 def test_parse_register_csv_rejects_wrong_headers():

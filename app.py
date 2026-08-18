@@ -187,7 +187,6 @@ if get_register_status() != "none" or get_register():
             "Proximity": st.column_config.SelectboxColumn(options=[p.value for p in Proximity], required=True),
             "Response Strategy": st.column_config.SelectboxColumn(options=[r.value for r in ResponseStrategy], required=True),
             "Status": st.column_config.SelectboxColumn(options=[s.value for s in RiskStatus], required=True),
-            "Confidence": st.column_config.SelectboxColumn(options=[c.value for c in Confidence], required=True),
         },
         key="register_editor",
     )
