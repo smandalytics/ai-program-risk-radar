@@ -90,10 +90,11 @@ def test_pure_average_would_understate_the_catastrophic_case():
     assert score.aggregate_score > pure_average
 
 
-def test_active_axes_returns_all_eight():
+def test_active_axes_returns_all_nine():
     axes = active_axes()
-    assert len(axes) == 8
+    assert len(axes) == 9
     assert RiskCategory.COMPLIANCE_REGULATORY in axes
+    assert RiskCategory.OTHER in axes
 
 
 def test_compute_radar_scores_covers_all_active_axes():

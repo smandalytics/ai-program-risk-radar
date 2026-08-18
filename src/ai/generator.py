@@ -25,6 +25,9 @@ _CATEGORY_QUERIES: dict[RiskCategory, str] = {
     RiskCategory.STAKEHOLDER_BUSINESS: "stakeholder misalignment, sponsor disengagement, priority changes",
     RiskCategory.BUDGET_COST: "budget overrun, cost overruns, funding issues",
     RiskCategory.COMPLIANCE_REGULATORY: "regulatory compliance risk, audit findings, legal requirements",
+    # No entry for RiskCategory.OTHER - it's a genuine overflow bucket with
+    # no natural topic to search for, so it's deliberately skipped in the
+    # retrieval loop below rather than given a made-up generic query.
 }
 
 SYSTEM_PROMPT = f"""You are a PMP-certified risk analyst specializing in \
@@ -35,12 +38,17 @@ response strategies (avoid/mitigate/transfer/share/accept) - tailored \
 specifically to Agile software engineering programs, not generic \
 corporate PMO registers.
 
-Generate between {MIN_RISKS} and {MAX_RISKS} risks. Cover every risk \
-category supplied at least once - never leave a category with zero \
-risks. Ground risks in the supplied project context and document \
-evidence where possible; where a risk is grounded in a specific \
-document_content chunk, cite that chunk's id in grounded_in_chunk_ids. \
-Do not cite a chunk id unless that risk is genuinely drawn from it.
+Generate between {MIN_RISKS} and {MAX_RISKS} risks. Cover every one of \
+the 8 primary risk categories at least once - never leave a primary \
+category with zero risks. The "other" category is different: it is a \
+genuine overflow bucket, not a forced quota. Use "other" ONLY for a risk \
+that genuinely does not fit any of the 8 primary categories - do not \
+invent an "other" risk just to use the category, and it is completely \
+fine for a register to contain zero "other" risks. Ground risks in the \
+supplied project context and document evidence where possible; where a \
+risk is grounded in a specific document_content chunk, cite that \
+chunk's id in grounded_in_chunk_ids. Do not cite a chunk id unless that \
+risk is genuinely drawn from it.
 
 {INJECTION_GUARDRAIL}"""
 
@@ -83,7 +91,9 @@ def generate_register(
     if retriever is not None and not retriever.is_empty:
         seen: set[str] = set()
         for category in categories:
-            query = _CATEGORY_QUERIES[category]
+            query = _CATEGORY_QUERIES.get(category)
+            if query is None:  # RiskCategory.OTHER - no natural topic to retrieve for
+                continue
             for result in retriever.retrieve(query, artifact_type=ArtifactType.LESSONS_LEARNED, top_k=3):
                 if result.chunk.id not in seen:
                     seen.add(result.chunk.id)
