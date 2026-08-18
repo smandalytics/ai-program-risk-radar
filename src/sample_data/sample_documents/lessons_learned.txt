@@ -1,7 +1,7 @@
-During a prior Q2 payments migration, insufficient sandbox testing led to a production outage. Root cause: the vendor's staging environment didn't mirror production rate limits.
+1. During a prior Q2 payments migration, insufficient sandbox testing led to a production outage. Root cause: the vendor's staging environment didn't mirror production rate limits.
 
-A prior program underestimated onboarding time for distributed team members, causing a 2-sprint capacity shortfall in month one.
+2. A prior program underestimated onboarding time for distributed team members, causing a 2-sprint capacity shortfall in month one.
 
-Scope creep on a prior release was traced back to an under-specified acceptance-criteria template in the backlog grooming process.
+3. Scope creep on a prior release was traced back to an under-specified acceptance-criteria template in the backlog grooming process.
 
-A previous vendor integration shipped without a rollback plan; when an issue surfaced post-launch, the team spent 3 days building one under pressure instead of having it ready in advance.
+4. A previous vendor integration shipped without a rollback plan; when an issue surfaced post-launch, the team spent 3 days building one under pressure instead of having it ready in advance.
