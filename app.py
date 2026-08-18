@@ -58,13 +58,12 @@ init_session()
 
 st.title("AI Program Risk Radar")
 st.caption(
-    "Upload program documents, generate a PMP-style risk register, "
+    "Upload program documents, generate a risk register, "
     "review and approve it, then view it as a multi-axis risk radar."
 )
 st.info(
     "**Program Documents → Generate Risk Register → Approve/Reject → Risk Radar.** "
-    "Each step unlocks the next. AI generation needs `OPENROUTER_API_KEY` set — "
-    "see `.streamlit/secrets.toml.example`.",
+    "Each step unlocks the next.",
     icon="🎯",
 )
 
