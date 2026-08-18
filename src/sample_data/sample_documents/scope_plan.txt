@@ -1,1 +1,36 @@
-Scope baseline: New checkout UI, payments provider integration layer, saved-payment-method migration tooling, and updated fraud-check hooks. Out of scope: loyalty program integration, subscription billing changes.
+1. Scope Management Approach
+
+Scope for the Checkout Modernization Program is managed against the baseline established at charter approval and formalized in this plan. Any proposed change to the scope baseline must be submitted as a scope change request to the program's Change Control Board (see Organizational Process Assets for CCB composition and cadence) and must include an assessment of schedule, cost, and risk impact before approval. Given the hard regulatory deadline for this program, the default disposition for any scope addition proposed after Sprint 6 is deferral to a follow-on initiative unless the addition is required for regulatory compliance or is assessed as a launch blocker.
+
+2. Scope Statement
+
+The program will deliver a re-architected checkout front-end, a new checkout orchestration service, an integration layer to the new payments provider, a payment-method migration toolchain, and updated fraud-screening hooks. The rebuilt checkout must support all payment methods currently accepted (major card networks, stored gift cards, and single-use promotional credits) at parity with the legacy system, and must be load-tested to sustain at least 3x the current observed peak transaction rate of 850 transactions per second.
+
+3. Work Breakdown Structure
+
+3.1 Checkout Front-End Redesign: component library updates, checkout page layout and responsive design, client-side validation, accessibility (WCAG 2.1 AA) compliance pass, and browser/device compatibility testing.
+3.2 Checkout Orchestration Service: new service scaffolding, order-state machine redesign, idempotency handling for retried submissions, integration with existing inventory-reservation and tax-calculation services, and observability instrumentation.
+3.3 Payments Provider Integration: sandbox integration and certification, tokenization flow implementation, 3-D Secure step-up handling, webhook-based settlement and chargeback reconciliation, and provider-side rate-limit and retry handling.
+3.4 Payment-Method Migration Tooling: extraction and validation tooling for existing stored payment methods, batch migration execution framework, migration verification and reconciliation reporting, and a customer-facing fallback flow for payment methods that fail automated migration.
+3.5 Fraud and Risk Integration: updated fraud-signal ingestion compatible with the new provider's risk-scoring payloads, rule-engine configuration updates, and a manual review queue for migration-related fraud holds.
+3.6 Testing and Launch Readiness: load and chaos testing at 3x peak, migration rehearsal in staging, rollback tooling and runbook validation, and PCI-DSS v4.0 pre-assessment walkthrough.
+
+4. Deliverables
+
+A production-deployed checkout front-end and orchestration service; a certified integration with the new payments provider; a completed migration of all eligible stored payment methods with a documented reconciliation report; updated fraud-screening configuration; a validated rollback runbook; and a passed PCI-DSS v4.0 assessment.
+
+5. Out of Scope
+
+Loyalty point redemption at checkout, tracked separately under the Loyalty Platform V2 initiative and explicitly excluded from this program's WBS. Subscription and recurring-billing checkout flows, which remain on the legacy payments provider through the end of the following fiscal year under a separate contractual arrangement and will not be touched by this program. In-store point-of-sale checkout, owned by a separate hardware-integrated system outside this program's architecture. Cryptocurrency payment method support, deferred pending a separate legal and compliance review not yet scheduled. Any redesign of the post-purchase order-confirmation or receipt experience, which is owned by the Post-Purchase Experience team and is not part of this WBS.
+
+6. Acceptance Criteria
+
+Each WBS deliverable is accepted against the following criteria: the front-end redesign is accepted upon passing accessibility audit and cross-browser test matrix sign-off from QA; the orchestration service is accepted upon passing a 72-hour soak test with zero data-consistency defects; the payments integration is accepted upon receiving the vendor's formal certification confirmation; migration tooling is accepted upon achieving a 95% or higher automated migration success rate against the staging data sample with a documented, tested fallback path for the remainder; fraud integration is accepted upon fraud team sign-off that false-positive and false-negative rates are within 0.5 percentage points of legacy-system baselines.
+
+7. Scope Change Control
+
+All scope change requests must be logged with a description of the proposed change, the business justification, and an initial impact assessment. The Program Manager performs a first-pass triage within two business days. Changes assessed as high-impact (affecting the Sprint 12 launch date, the approved budget by more than 10%, or the PCI-DSS compliance posture) are escalated to the Executive Sponsor for approval regardless of CCB recommendation. Low-impact changes may be approved by the CCB directly. All approved changes update the scope baseline and are reflected in the following sprint's planning.
+
+8. Requirements Traceability
+
+Functional and non-functional requirements are tracked in the program's requirements register, each linked to its originating charter objective and to the WBS deliverable that satisfies it. Requirements without a linked test case are flagged as untestable and blocked from being marked complete. The requirements register is reviewed at the end of every even-numbered sprint by the Program Manager and the QA lead to confirm coverage remains aligned with the current scope baseline.

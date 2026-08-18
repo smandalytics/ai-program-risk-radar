@@ -1,1 +1,27 @@
-Organizational risk policy: any risk with a computed severity above 3.5 requires a documented mitigation plan and named owner before sprint planning. Standard response-strategy guidance favors mitigate over accept for anything touching customer payment data.
+1. Risk Management Policy
+
+All programs within the Payments and Commerce Platform organization are required to maintain a risk register from program chartering through closure, following the standard Cause-Event-Effect risk statement format. Any risk with a computed severity (probability multiplied by impact, on the organization's standard 1-5 impact scale) above 3.5 requires a documented mitigation plan and a named individual owner before the risk may be carried into sprint planning. Risks without a named owner are automatically escalated to the Program Manager at the next weekly risk review.
+
+2. Risk Categories and Taxonomy
+
+The organization's standard risk taxonomy includes: Technical/Engineering (architecture, code quality, technical debt, defect rates); Schedule/Delivery (milestone risk, velocity volatility, critical-path dependencies); Scope/Requirements (requirements volatility, backlog quality, acceptance-criteria ambiguity); Team/Resourcing (capacity, turnover, onboarding, cross-team dependency risk); Vendor/Integration (third-party API changes, certification delays, SLA risk); Financial (budget variance, funding continuity, cost-estimation uncertainty); Security/Compliance (PCI-DSS and other regulatory exposure, data-handling risk, audit findings); and Stakeholder/Organizational (sponsor engagement, cross-functional alignment, communication risk). All identified risks must be tagged to one of these categories for organizational risk reporting purposes.
+
+3. Risk Thresholds and Escalation
+
+Risks scored 1.0-2.0 (low) are tracked at the team level and reviewed at each sprint retrospective. Risks scored 2.1-3.5 (medium) are reviewed at the weekly Program Manager risk review and require a documented monitoring plan even if a full mitigation plan is not yet required. Risks scored above 3.5 (high) require the mitigation plan and named owner described in Section 1, and are additionally reported to the steering committee at the next scheduled review regardless of whether the risk has changed since the prior reporting period. Any risk that materializes into an active issue during a payments-processing or PCI-DSS-scope program is escalated to the CISO's office within 24 hours regardless of its pre-materialization severity score.
+
+4. Standard Response Strategy Guidance
+
+Organizational guidance favors mitigate over accept for any risk touching customer payment data, authentication, or PCI-DSS scope, reflecting the organization's low risk tolerance in these areas following a prior industry-wide payments-sector incident that prompted a board-level review of payment-security posture. Transfer is the preferred strategy for risks arising from third-party vendor behavior where a contractual SLA or penalty clause can shift financial exposure to the vendor. Accept is permitted for low-severity risks in non-customer-facing, non-compliance-scoped work where the cost of mitigation exceeds the expected value of the risk materializing. Avoid is expected to be used sparingly and requires Program Manager sign-off, as it frequently implies a scope reduction that must go through formal scope change control.
+
+5. Change Control Board Process
+
+The Change Control Board (CCB) for programs of this size and budget consists of the Program Manager, the Business Owner, a Technical Lead representative, and a Finance representative. The CCB convenes weekly during active sprints and reviews all pending scope, schedule, and budget change requests. Changes assessed as high-impact per the program's Scope Management Plan are escalated beyond the CCB to the Executive Sponsor. CCB decisions and their rationale are logged in the program's change log, which is auditable by Finance and Internal Audit on request.
+
+6. Quality Standards
+
+All customer-facing changes require a minimum of 80% automated test coverage on new code, sign-off from a designated QA reviewer, and a passed accessibility audit against WCAG 2.1 AA for any UI change. Any service handling payment data must pass a security architecture review before its design is finalized, and must undergo static application security testing (SAST) and dependency vulnerability scanning as part of the standard CI pipeline before any production deployment.
+
+7. Tooling and Engineering Standards
+
+All new services must be deployed through the organization's standard CI/CD pipeline and must emit structured logs and metrics compatible with the central observability platform; ad hoc logging solutions are not permitted for production services. New primary datastores require Platform Data team review and sign-off before provisioning; teams are expected to use existing shared infrastructure (such as the sharded PostgreSQL cluster) wherever feasible rather than provisioning bespoke datastores, per current infrastructure governance policy aimed at controlling operational overhead and audit surface area.

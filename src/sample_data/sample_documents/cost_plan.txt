@@ -1,1 +1,27 @@
-Cost baseline: $850,000 total, phased funding released per milestone. 62% of budget consumed as of the most recent reporting period, tracking slightly ahead of the burn-down plan due to vendor integration overruns.
+1. Cost Management Approach
+
+The program operates under a phased funding model in which budget tranches are released at each major milestone rather than as a single up-front allocation. This approach was selected by Finance to limit exposure given the program's fixed-scope, fixed-date profile and the historical tendency of payments-integration programs in this organization to experience cost overruns during vendor certification phases. The Program Manager is accountable for tracking actuals against baseline on a bi-weekly basis and for escalating any category projected to exceed its allocation by more than 10%.
+
+2. Budget Summary by Category
+
+Total approved budget: $850,000. Engineering contractor augmentation: $310,000, covering two contract engineers brought on to supplement the core team through Sprint 10. Payments provider integration and certification fees: $180,000, covering sandbox access, certification testing cycles, and per-transaction integration fees during the testing phases. Cloud infrastructure and load-testing costs: $145,000, covering additional staging environment capacity, shadow-traffic replay infrastructure, and third-party load-testing tooling licenses. Fraud and risk engineering support: $65,000, covering the 0.5 FTE allocation described in the Schedule Management Plan. Security audit and PCI-DSS v4.0 assessment fees: $90,000, covering the Qualified Security Assessor engagement. Contingency reserve: $60,000, approximately 7% of total budget, held centrally and released only with Executive Sponsor approval.
+
+3. Cost Baseline by Phase
+
+Sprints 1-4 (Foundation and Provider Integration): $265,000 baseline, driven primarily by initial contractor onboarding and the start of payments provider certification fees. Sprints 5-8 (Core Build and Front-End): $220,000 baseline, primarily contractor and core engineering costs. Sprints 9-11 (Migration Validation and Rehearsal): $195,000 baseline, including the majority of cloud infrastructure and load-testing spend as staging environments scale up to mirror production traffic. Sprint 12 (Launch): $110,000 baseline, covering final certification fees, the PCI-DSS assessment, and launch-week infrastructure headroom. Contingency reserve of $60,000 is not allocated to any phase and remains available across the full program duration.
+
+4. Current Spend Status
+
+As of the most recent bi-weekly reporting cycle, the program has consumed approximately 62% of total approved budget, tracking slightly ahead of the phase-based burn-down plan. The variance is attributed primarily to payments provider integration and certification fees, which have run higher than estimated due to an additional certification cycle required after the vendor updated its 3-D Secure step-up specification mid-program. Finance has been notified of this variance; it remains within the category's implicit buffer and has not yet triggered the 10% escalation threshold, but the Program Manager is monitoring it closely given no further certification-fee buffer remains if a third cycle is required.
+
+5. Funding Structure
+
+Funding is released by Finance at the start of each phase defined in Section 3, contingent on the prior phase's milestone sign-off as documented in the Schedule Management Plan. There is no committed mechanism to carry unspent budget into the following fiscal year; any funds not consumed by the Sprint 12 close-out are returned to the general Payments and Commerce Platform budget pool. Conversely, there is no pre-approved mechanism to draw funding beyond the $850,000 cap without a formal budget increase request requiring both Executive Sponsor and Finance VP approval.
+
+6. Cost Control Thresholds and Variance Reporting
+
+Any single budget category projected to exceed its phase allocation by more than 10% must be reported to the steering committee at the next scheduled review, accompanied by a root-cause explanation and a proposed mitigation (drawing from contingency reserve, reducing scope in a lower-priority WBS element, or requesting a formal budget increase). A cumulative program-level variance exceeding 15% of total baseline at any point triggers a mandatory ad hoc steering committee session within three business days, per the charter's governance section.
+
+7. Contingency Reserve
+
+The $60,000 contingency reserve is intended to absorb estimation uncertainty in the payments provider integration and certification fee category, which has historically been the least predictable cost driver in comparable prior programs. Release of contingency funds requires a written request from the Program Manager to the Executive Sponsor, including the specific risk or issue being addressed and the amount requested. As of the most recent reporting cycle, no contingency funds have yet been drawn, though the certification-fee variance noted in Section 4 is the most likely near-term draw candidate.

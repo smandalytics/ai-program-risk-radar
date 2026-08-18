@@ -1,13 +1,65 @@
-Program: Checkout Modernization
+1. Program Overview
 
-Objectives: Rebuild the checkout flow ahead of a Q4 payments provider migration, improving conversion and reliability while cutting page load time in half.
+The Checkout Modernization Program is a twelve-sprint initiative chartered by the Payments and Commerce Platform organization to replace the company's decade-old checkout service ahead of a mandated migration to a new payments processing provider. The current checkout stack was built in 2016 on a monolithic architecture that has accumulated significant technical debt, is difficult to test, and cannot meet the throughput and latency requirements of the upcoming provider integration. This program will deliver a re-architected checkout experience, a new payments integration layer, and a migration path for approximately 4.2 million stored customer payment methods, while maintaining full transaction continuity throughout the cutover window.
 
-Scope: Redesign the checkout service, integrate the new payments provider API, and migrate existing customer payment methods.
+2. Business Case
 
-Assumptions: The current payments vendor contract remains active through the migration window. The core platform team will not undergo further reorganization during the program.
+The company's current payments processor has issued a formal deprecation notice for its legacy transaction API, effective the end of Q4 of this fiscal year. Continuing to operate on the deprecated API exposes the company to service interruption risk, non-compliance with updated card network mandates, and the loss of a negotiated processing-rate discount worth an estimated $1.1M annually. Beyond the compliance driver, checkout is the single highest-abandonment step in the company's purchase funnel; internal analytics attribute an estimated $18M in annual lost revenue to checkout friction, slow page loads, and payment failures. Modernizing checkout is therefore both a compliance necessity and a revenue opportunity.
 
-Constraints: Budget capped at $850,000 for the fiscal year. Must launch before the vendor's legacy API is deprecated at the end of Q4.
+3. Program Objectives
 
-Key stakeholders: VP of Engineering (sponsor), Head of Payments, Director of Customer Support.
+3.1. Complete migration off the deprecated payments API before the vendor's end-of-Q4 sunset date, with zero unplanned downtime during cutover.
+3.2. Reduce median checkout page load time from the current 3.4 seconds to under 1.5 seconds.
+3.3. Improve checkout conversion rate by at least 5 percentage points relative to the trailing twelve-month baseline.
+3.4. Migrate all active stored payment methods to the new provider's tokenization scheme with no customer-facing re-entry requirement for at least 90% of the migrated base.
+3.5. Achieve and maintain PCI-DSS v4.0 compliance under the new architecture, including successful completion of the annual Qualified Security Assessor audit.
+3.6. Establish a checkout platform that can be extended to support at least two additional payment methods (buy-now-pay-later and digital wallets) within two quarters of program completion, without requiring a further architectural rewrite.
 
-Success criteria: Checkout conversion rate improves by at least 5%, checkout page load time under 1.5s, zero critical incidents in the first 30 days post-launch.
+4. Scope Statement
+
+In scope: redesign and rebuild of the checkout front-end and checkout orchestration service; integration with the new payments provider's API, including tokenization, 3-D Secure step-up flows, and webhook-based settlement reconciliation; migration tooling and execution for stored payment methods; updated fraud-screening hooks compatible with the new provider's risk-scoring signals; load and chaos testing of the new checkout path at 3x current peak traffic; rollback tooling sufficient to revert to the legacy path within 15 minutes of a detected critical failure during cutover.
+
+Out of scope: loyalty program point redemption at checkout (tracked under a separate initiative, Loyalty Platform V2); subscription and recurring-billing checkout flows, which remain on the legacy provider under a separate contractual carve-out through the following fiscal year; in-store point-of-sale checkout, which uses an entirely separate system; support for cryptocurrency payment methods, which is explicitly deferred pending legal and compliance review.
+
+5. Assumptions
+
+5.1. The current payments vendor contract, including the negotiated processing-rate discount, remains in force through the migration window and is not terminated early by either party.
+5.2. The core platform team supporting shared authentication and session-management services will not undergo further reorganization or leadership change during the program.
+5.3. The new payments provider's sandbox environment will be made available with production-equivalent rate limits and latency characteristics no later than Sprint 2, per the signed vendor SOW.
+5.4. Existing customer consent records for stored payment methods are sufficient to permit migration to the new provider's tokenization scheme without requiring a new customer consent flow, pending final legal sign-off.
+5.5. The fraud and risk engineering team can allocate 0.5 FTE of dedicated support for the duration of the program without requiring a formal resourcing request through the following quarter's planning cycle.
+
+6. Constraints
+
+6.1. Total program budget is capped at $850,000 for the fiscal year, inclusive of vendor integration fees, contractor augmentation, and cloud infrastructure costs, with no committed carryover into the following fiscal year.
+6.2. The program must launch, and the legacy payments API integration must be fully decommissioned, before the vendor's published end-of-Q4 sunset date; there is no contractual extension mechanism available.
+6.3. No changes may be made to the customer-facing checkout URL structure or the mobile app's checkout deep-link scheme, per a standing agreement with the Mobile Platform team to avoid breaking existing app-store-reviewed release binaries.
+6.4. The program may not introduce a new primary datastore; all new checkout state must be persisted in the existing sharded PostgreSQL cluster operated by the Platform Data team, per current infrastructure governance policy.
+
+7. High-Level Milestones
+
+Sprint 4: Payments provider sandbox integration complete and passing the vendor's certification test suite.
+Sprint 8: Checkout UI redesign feature-complete across web and mobile web surfaces.
+Sprint 10: Payment-method migration tooling complete and validated against a 5% production data sample in a staging environment.
+Sprint 11: Full migration rehearsal executed in staging, including a simulated rollback exercise.
+Sprint 12: Production launch and legacy API decommissioning.
+
+8. Budget Summary
+
+Total approved budget: $850,000. Allocation by category: engineering contractor augmentation, $310,000; payments provider integration and certification fees, $180,000; cloud infrastructure and load-testing costs, $145,000; fraud and risk engineering support, $65,000; security audit and PCI-DSS assessment fees, $90,000; contingency reserve, $60,000 (approximately 7% of total budget).
+
+9. Key Stakeholders
+
+VP of Engineering, Payments and Commerce Platform (Executive Sponsor). Head of Payments (Business Owner). Director of Customer Support (impacted by checkout-related support volume). Head of Fraud and Risk Engineering. Director of Mobile Platform. Chief Information Security Officer (PCI-DSS compliance accountability). VP of Marketing (impacted by conversion-rate commitments made to the board).
+
+10. Success Criteria
+
+The program will be considered successful if: the legacy payments API is fully decommissioned before its sunset date with no unplanned customer-facing downtime during cutover; checkout page load time and conversion-rate objectives (Sections 3.2 and 3.3) are met or exceeded within 30 days of full production rollout; the PCI-DSS v4.0 assessment is passed on the first attempt; and no Severity 1 or Severity 2 incidents are attributed to the new checkout path in the first 30 days post-launch.
+
+11. High-Level Risks Identified at Charter Approval
+
+Cutover risk associated with migrating stored payment methods at scale without customer disruption; dependency risk on the payments vendor's sandbox environment being available and representative of production; schedule risk given the hard, non-negotiable regulatory deadline; team capacity risk given two recent hires are still ramping and a third senior engineer is expected to roll off the program at the Sprint 8 milestone to backfill an unrelated platform incident response rotation.
+
+12. Governance and Approval
+
+This charter authorizes the Program Manager to organize and apply program resources to program activities. The Executive Sponsor retains authority over budget re-allocation requests exceeding 10% of any single budget category and over any proposed change to the Sprint 12 launch date. Weekly steering committee reviews will be held with the Executive Sponsor, Business Owner, and Program Manager; monthly reviews will additionally include the CISO and Director of Mobile Platform.

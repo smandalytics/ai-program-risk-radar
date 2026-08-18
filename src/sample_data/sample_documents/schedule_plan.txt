@@ -1,1 +1,29 @@
-Schedule baseline: 12 two-week sprints. Milestone 1 (Sprint 4): payments provider sandbox integration complete. Milestone 2 (Sprint 8): UI redesign feature-complete. Milestone 3 (Sprint 11): full migration rehearsal in staging. Launch targeted for Sprint 12.
+1. Schedule Methodology
+
+The program follows an Agile delivery model organized into twelve two-week sprints, with a hardening and launch-readiness buffer built into the final sprint. Sprint planning occurs every other Monday, with a mid-sprint checkpoint on the intervening Thursday to surface blockers early given the program's compressed, non-negotiable end date. Release candidates are cut at the end of every even-numbered sprint and deployed to a staging environment that mirrors production traffic patterns via a shadow-traffic replay mechanism.
+
+2. Release Cadence and Environments
+
+Sprints 1 through 3 target the development and internal QA environment only. Sprints 4 through 9 promote release candidates to staging, where shadow traffic replay validates behavior against real (anonymized) production request patterns without affecting live customers. Sprint 10 onward targets a canary rollout plan: 1% of production checkout traffic in Sprint 10, 10% in Sprint 11, and 100% cutover at the start of Sprint 12, with each stage gated on error-rate and latency thresholds defined in the launch runbook.
+
+3. Phase Breakdown and Milestones
+
+Sprints 1-2 (Foundation): service scaffolding, payments provider sandbox account provisioning, and architecture review board sign-off on the checkout orchestration service design.
+Sprint 3-4 (Provider Integration): sandbox integration development; Milestone at end of Sprint 4: payments provider sandbox integration complete and passing the vendor's certification test suite.
+Sprint 5-6 (Core Build): checkout orchestration service core logic, fraud-signal integration, and initial front-end component work.
+Sprint 7-8 (Front-End and Migration Tooling): checkout UI redesign completion; Milestone at end of Sprint 8: UI redesign feature-complete across web and mobile web surfaces; migration tooling development begins.
+Sprint 9-10 (Migration Validation): migration tooling validated against a 5% production data sample in staging; Milestone at end of Sprint 10: migration tooling complete and validated.
+Sprint 11 (Rehearsal): full migration rehearsal executed in staging, including a simulated rollback exercise; Milestone at end of Sprint 11: rehearsal complete with documented sign-off from Program Manager, QA lead, and Fraud and Risk Engineering lead.
+Sprint 12 (Launch): canary rollout, full production cutover, and legacy payments API decommissioning.
+
+4. Critical Path and Dependencies
+
+The critical path runs through the payments provider integration: sandbox availability (dependent on the vendor's SOW commitment for Sprint 2) gates certification testing, which gates the Sprint 4 milestone, which in turn gates the start of migration tooling validation. A delay to sandbox availability of more than one sprint has no schedule slack remaining before it begins consuming the Sprint 12 hardening buffer. A secondary dependency runs through the Fraud and Risk Engineering team's 0.5 FTE allocation (per charter assumption 5.5); if that allocation is reduced or delayed, fraud-signal integration work in Sprints 5-6 is at risk of slipping into the front-end/migration-tooling window in Sprints 7-8, compressing an already tight sequence.
+
+5. Resource Calendar
+
+The core team consists of nine people: four senior and three mid-level engineers, two of whom (one senior, one mid-level) joined the team within the last month and are still ramping on the checkout codebase; a dedicated QA engineer; and a part-time (0.5 FTE) allocation from Fraud and Risk Engineering. One senior engineer is scheduled to roll off the program at the end of Sprint 8 to backfill an unrelated platform on-call rotation, per a commitment made before this program's charter was approved; no replacement has yet been identified. The team is distributed across two time zones with a five-hour overlap window, which the Program Manager has flagged as a constraint on same-day resolution of blocking issues discovered late in the working day for the earlier time zone.
+
+6. Schedule Control
+
+Sprint velocity is tracked using story points and has been volatile over the team's most recent three sprints on other initiatives (ranging from 34 to 61 points), which the Program Manager has used to set a conservative planning velocity of 38 points per sprint for this program's initial forecast. Schedule variance is reviewed at each sprint planning session; any milestone forecast to slip by more than three business days is escalated to the steering committee per the charter's governance section, along with a recovery plan. Given the fixed end date, schedule recovery options are limited to scope reduction (per the Scope Management Plan's change control process) or temporary contractor augmentation within the approved budget's contingency reserve.
